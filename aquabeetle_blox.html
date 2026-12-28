@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>水能量甲蟲方塊大冒險 AquaBeetle Blox</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Fredoka for playful blocky game typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       Roblox 方塊質感自訂樣式 (Blocky / Voxel 3D & Stud Textures)
+       ========================================================================== */
+    :root {
+      --font-main: 'Noto Sans TC', sans-serif;
+      --font-num: 'Fredoka', 'Noto Sans TC', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #e0f2fe;
+      background-image:
+        radial-gradient(circle at 20px 20px, rgba(56, 189, 248, 0.16) 4px, transparent 5px),
+        radial-gradient(circle at 60px 60px, rgba(14, 165, 233, 0.12) 4px, transparent 5px);
+      background-size: 80px 80px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-num {
+      font-family: var(--font-num);
+    }
+
+    /* Roblox 積木顆粒紋理 (Studs) */
+    .roblox-studs {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.35) 22%, rgba(0, 0, 0, 0.12) 25%, transparent 28%);
+      background-size: 20px 20px;
+    }
+
+    /* 3D 立體方塊卡片 */
+    .block-card {
+      border: 3px solid #1e293b;
+      box-shadow: 0 6px 0 #1e293b;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    /* 3D 立體方塊按鈕 */
+    .block-btn {
+      border: 3px solid #1e293b;
+      box-shadow: 0 5px 0 #1e293b;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .block-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 0 #1e293b;
+    }
+    .block-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1e293b;
+    }
+    .block-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 #475569;
+      transform: translateY(3px);
+    }
+
+    /* 3D 等角立體方塊島嶼地塊 */
+    .voxel-tile {
+      position: relative;
+      border: 3px solid #1e293b;
+      border-bottom-width: 10px;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .voxel-tile-interactive:hover {
+      transform: translateY(-6px) scale(1.03);
+      z-index: 20;
+    }
+    .voxel-tile-adjacent {
+      animation: pulseBorder 1.8s infinite;
+    }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.8); }
+      50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); }
+    }
+
+    /* 寶箱搖晃與開啟動畫 */
+    @keyframes chestShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-8deg) scale(1.06); }
+      40% { transform: rotate(8deg) scale(1.08); }
+      60% { transform: rotate(-6deg) scale(1.06); }
+      80% { transform: rotate(6deg) scale(1.04); }
+    }
+    .chest-shake {
+      animation: chestShake 0.7s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.6) translateY(20px); }
+      75% { opacity: 1; transform: scale(1.05) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bob {
+      animation: floatBob 2.2s ease-in-out infinite;
+    }
+
+    /* 島嶼場景互動動畫：敲擊搖晃、角色跳躍、愛心上浮 */
+    @keyframes blockHitShake {
+      0%, 100% { transform: translateX(0) scale(1); }
+      25% { transform: translateX(-8px) rotate(-6deg) scale(0.95); }
+      50% { transform: translateX(8px) rotate(6deg) scale(1.06); }
+      75% { transform: translateX(-4px) rotate(-3deg) scale(0.98); }
+    }
+    .animate-hit {
+      animation: blockHitShake 0.32s ease-out;
+    }
+
+    @keyframes heroJumpAction {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-24px) scale(1.08) rotate(-4deg); }
+      70% { transform: translateY(-6px) scale(1.02) rotate(3deg); }
+    }
+    .animate-hero-jump {
+      animation: heroJumpAction 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes floatingSparkle {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.35); }
+    }
+    .floating-particle {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 900;
+      z-index: 40;
+      animation: floatingSparkle 0.85s ease-out forwards;
+    }
+
+    /* 慶祝彩帶粒子 */
+    .confetti-piece {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border: 2px solid #1e293b;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall 2.4s linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #64748b;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 pb-10">
+
+  <!-- ==========================================================================
+       頂部導覽列：遊戲標題、水能量金幣、結盟禮盒、1 分鐘冒險倒數計時器
+       ========================================================================== -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b-4 border-amber-400 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 品牌與世界進度徽章 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-400 roblox-studs border-2 border-white flex items-center justify-center text-2xl shadow">
+          🪲
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-black tracking-tight text-amber-300">
+              水能量甲蟲方塊大冒險
+            </h1>
+            <span id="world-level-badge" class="text-[11px] font-black bg-emerald-500 text-slate-950 px-2 py-0.5 rounded-lg">
+              第一大陸
+            </span>
+            <span id="master-star-badge" class="hidden text-[11px] font-black bg-amber-300 text-slate-950 px-2 py-0.5 rounded-lg">
+              ⭐ 甲蟲王者大師 x1
+            </span>
+          </div>
+          <p class="text-[11px] font-bold text-slate-300 hidden sm:block">
+            按時導尿多喝水・300ml 開傳說甲蟲寶箱・征服與結盟三大甲蟲方塊大陸！
+          </p>
+        </div>
+      </div>
+
+      <!-- 資源狀態 + 1 分鐘倒數計時器 + 音效/重置按鈕 -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- 水能量金幣 -->
+        <div class="bg-slate-800 border-2 border-amber-400/80 rounded-2xl px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5">
+          <span class="text-lg">🪙</span>
+          <div>
+            <div class="text-[10px] font-bold text-slate-400 leading-none">水能量金幣</div>
+            <div id="coin-display" class="font-num text-base sm:text-lg font-bold text-amber-300 leading-tight">120</div>
+          </div>
+        </div>
+
+        <!-- 結盟禮盒 -->
+        <div class="bg-slate-800 border-2 border-pink-400/80 rounded-2xl px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5" title="導尿達 300ml 獲得，用於與部落友好結盟（不會消耗衣櫥寶物）">
+          <span class="text-lg">🎁</span>
+          <div>
+            <div class="text-[10px] font-bold text-slate-400 leading-none">結盟禮盒</div>
+            <div id="gift-token-display" class="font-num text-base sm:text-lg font-bold text-pink-300 leading-tight">1</div>
+          </div>
+        </div>
+
+        <!-- 嚴格 1 分鐘冒險倒數計時器 -->
+        <div id="timer-container" class="bg-slate-800 border-3 border-amber-400 rounded-2xl px-3 py-1.5 min-w-[148px] sm:min-w-[172px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-black text-slate-300 flex items-center gap-1">
+              <span>⏱️</span> 冒險計時
+            </span>
+            <span id="timer-status-text" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-300">
+              鎖定預覽中
+            </span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 mt-0.5">
+            <span id="timer-display" class="font-num text-2xl sm:text-3xl font-bold tracking-wider text-slate-400">01:00</span>
+            <span class="text-[10px] font-bold text-slate-400">上限 1 分鐘</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden mt-1">
+            <div id="timer-progress-bar" class="h-full bg-slate-500 transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- 音效開關與家長重置按鈕 -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sound-toggle" onclick="toggleSound()" class="block-btn bg-slate-700 text-white w-10 h-10 rounded-xl flex items-center justify-center text-lg" title="切換遊戲音效">
+            🔊
+          </button>
+          <button onclick="openResetModal()" class="block-btn bg-slate-700 text-slate-200 w-10 h-10 rounded-xl flex items-center justify-center text-base" title="家長/老師重置紀錄">
+            ⚙️
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       主遊戲三欄式響應式版面
+       ========================================================================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- 左欄 (3 格)：💧 每日導尿量紀錄與 300ml 寶箱任務 -->
+    <section class="lg:col-span-3 space-y-4">
+      <div class="block-card bg-white rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-lg font-black text-slate-900 flex items-center gap-1.5">
+            <span>💧</span> 導尿量紀錄站
+          </h2>
+          <span class="bg-amber-300 border-2 border-slate-900 text-slate-900 text-[11px] font-black px-2 py-0.5 rounded-lg">
+            目標 ≥ 300ml
+          </span>
+        </div>
+        <p class="text-xs font-bold text-slate-600 mb-3 leading-relaxed">
+          每次完成導尿後輸入尿量，即可解鎖 <span class="text-sky-700 font-black">1 分鐘冒險</span>；達到 <span class="text-amber-600 font-black">300ml</span> 還能開啟傳說寶箱！
+        </p>
+
+        <!-- 快速點選尿量按鈕 -->
+        <div class="mb-3">
+          <div class="text-[11px] font-black text-slate-500 mb-1.5">⚡ 快速點選尿量 (ml)：</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="setQuickVolume(150)" class="block-btn bg-sky-100 text-sky-950 py-2 rounded-xl font-num font-bold text-sm">150</button>
+            <button onclick="setQuickVolume(200)" class="block-btn bg-sky-100 text-sky-950 py-2 rounded-xl font-num font-bold text-sm">200</button>
+            <button onclick="setQuickVolume(250)" class="block-btn bg-sky-100 text-sky-950 py-2 rounded-xl font-num font-bold text-sm">250</button>
+            <button onclick="setQuickVolume(300)" class="block-btn bg-amber-300 text-slate-900 py-2 rounded-xl font-num font-bold text-sm">300 🌟</button>
+            <button onclick="setQuickVolume(350)" class="block-btn bg-amber-300 text-slate-900 py-2 rounded-xl font-num font-bold text-sm">350 🌟</button>
+            <button onclick="setQuickVolume(400)" class="block-btn bg-amber-400 text-slate-900 py-2 rounded-xl font-num font-bold text-sm">400 👑</button>
+          </div>
+        </div>
+
+        <!-- 手動輸入與送出 -->
+        <div class="flex gap-2 mb-3">
+          <div class="relative flex-1">
+            <input
+              id="urine-input"
+              type="number"
+              min="10"
+              max="1200"
+              step="10"
+              placeholder="輸入 ml..."
+              class="w-full border-3 border-slate-900 rounded-2xl px-3.5 py-2.5 font-num font-bold text-lg text-slate-900 focus:outline-none focus:ring-4 focus:ring-sky-300"
+            />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">ml</span>
+          </div>
+          <button onclick="submitCatheterRecord()" class="block-btn bg-sky-500 text-white px-4 py-2.5 rounded-2xl font-black text-sm whitespace-nowrap">
+            ✅ 紀錄領獎
+          </button>
+        </div>
+
+        <!-- 啟動 1 分鐘冒險按鈕（必須先紀錄導尿量才可啟用） -->
+        <button id="btn-start-adventure" onclick="startOneMinuteAdventure()" disabled class="block-btn w-full bg-slate-300 text-slate-500 py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-1.5">
+          <span>🔒</span> 請先輸入並紀錄導尿量
+        </button>
+      </div>
+
+      <!-- 今日導尿達標紀錄列表 -->
+      <div class="block-card bg-white rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-black text-slate-900 flex items-center gap-1.5">
+            <span>📋</span> 導尿打卡紀錄
+          </h3>
+          <span class="bg-amber-100 border border-amber-400 text-amber-900 text-xs font-black px-2.5 py-0.5 rounded-full">
+            達標 <span id="goal-hit-count" class="font-num text-sm">0</span> 次
+          </span>
+        </div>
+        <div id="history-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 中欄 (5 格)：🗺️ 三大方塊群島大陸探索地圖 -->
+    <section class="lg:col-span-5 space-y-4">
+      <div class="block-card bg-white rounded-3xl p-4 sm:p-5">
+        <!-- 三座主題大陸航線切換器 -->
+        <div id="continent-selector-bar" class="grid grid-cols-3 gap-2 mb-3.5">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+
+        <!-- 當前大陸標題與統一進度條 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h2 id="current-continent-title" class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-1.5">
+            <span>🌳</span> 第一大陸：巨木甲蟲方塊森林
+          </h2>
+          <span id="map-progress-text" class="font-num text-sm font-black bg-emerald-100 text-emerald-900 border-2 border-emerald-500 px-2.5 py-0.5 rounded-xl">
+            1 / 12
+          </span>
+        </div>
+        <p id="current-continent-subtitle" class="text-xs font-bold text-slate-600 mb-3">
+          充滿香甜樹液的巨木森林，收服獨角仙、鍬形蟲與赫克力士大兜蟲領地！
+        </p>
+
+        <!-- 統一進度條 -->
+        <div class="w-full h-3 bg-slate-200 rounded-full border-2 border-slate-900 overflow-hidden mb-4">
+          <div id="map-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-500 transition-all duration-300" style="width: 8.33%"></div>
+        </div>
+
+        <!-- 12 座方塊島嶼地圖視窗（未開始 1 分鐘計時時顯示鎖定遮罩） -->
+        <div id="map-viewport-bg" class="relative rounded-2xl bg-sky-200 roblox-studs border-3 border-slate-900 p-3 sm:p-4">
+          <!-- 鎖定遮罩 -->
+          <div id="map-lock-overlay" class="absolute inset-0 z-30 bg-slate-900/65 backdrop-blur-[2px] rounded-xl flex flex-col items-center justify-center p-4 text-center">
+            <div class="w-16 h-16 bg-amber-300 border-3 border-slate-900 rounded-2xl flex items-center justify-center text-3xl mb-2 shadow-[0_4px_0_#0f172a] animate-bob">
+              🔒
+            </div>
+            <div id="lock-overlay-title" class="text-white font-black text-lg mb-1">請先紀錄本次導尿量</div>
+            <p id="lock-overlay-desc" class="text-xs font-bold text-slate-200 max-w-xs mb-3 leading-relaxed">
+              完成導尿後，在左側輸入尿量並按下「✅ 紀錄領獎」，就能解鎖 1 分鐘冒險時間！
+            </p>
+            <button id="btn-overlay-start" onclick="startOneMinuteAdventure()" disabled class="block-btn bg-slate-400 text-slate-800 px-5 py-2.5 rounded-2xl font-black text-sm">
+              💧 需先完成導尿紀錄
+            </button>
+          </div>
+
+          <!-- 3x4 方塊島嶼網格 -->
+          <div id="map-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <!-- 由 JS 動態渲染 12 座方塊島嶼 -->
+          </div>
+        </div>
+
+        <!-- 地圖圖例說明 -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-600 bg-slate-50 border-2 border-slate-200 rounded-2xl px-3 py-2">
+          <span>🚩 <strong class="text-sky-700">佔領</strong>：花費水能量金幣建堡壘</span>
+          <span>🤝 <strong class="text-amber-700">結盟</strong>：送結盟禮盒（衣櫥寶物不消失！）</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右欄 (4 格)：👕 永久方塊寶物庫與 Roblox 角色自由換裝衣櫥 -->
+    <section class="lg:col-span-4 space-y-4">
+      <div class="block-card bg-white rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-lg font-black text-slate-900 flex items-center gap-1.5">
+            <span>👕</span> 永久方塊換裝衣櫥
+          </h2>
+          <span id="total-treasures-count" class="text-xs font-black bg-purple-100 text-purple-900 border-2 border-purple-400 px-2.5 py-0.5 rounded-xl">
+            1 / 15 解鎖
+          </span>
+        </div>
+        <p class="text-xs font-bold text-slate-600 mb-3">
+          所有寶物皆<span class="text-emerald-700 font-black">永久保存</span>不會消失，隨時自由搭配造型！
+        </p>
+
+        <!-- Roblox 方塊冒險家 3D 感角色展示舞台 -->
+        <div class="bg-gradient-to-b from-sky-100 to-emerald-100 border-3 border-slate-900 rounded-2xl p-4 mb-3 flex flex-col items-center relative overflow-hidden">
+          <button onclick="unequipAllGear()" class="absolute top-2.5 right-2.5 bg-white/90 hover:bg-rose-100 border-2 border-slate-900 text-slate-800 text-[10px] font-black px-2 py-1 rounded-lg cursor-pointer">
+            卸下全部裝備
+          </button>
+
+          <!-- 方塊人偶結構 -->
+          <div class="my-2 flex flex-col items-center relative animate-bob">
+            <!-- 背飾 -->
+            <div id="avatar-back-item" class="absolute top-8 -z-0 text-4xl scale-125"></div>
+            <!-- 頭飾 -->
+            <div id="avatar-head-item" class="text-3xl -mb-2 z-20 h-8 flex items-center justify-center">🧢</div>
+            <!-- 頭部 -->
+            <div id="avatar-head-box" class="w-14 h-12 bg-amber-300 border-3 border-slate-900 rounded-xl relative flex flex-col items-center justify-center shadow-inner z-10">
+              <div class="flex gap-2.5 mb-1">
+                <div class="w-2 h-2.5 bg-slate-900 rounded-full"></div>
+                <div class="w-2 h-2.5 bg-slate-900 rounded-full"></div>
+              </div>
+              <div class="w-5 h-2 border-b-3 border-slate-900 rounded-b-full"></div>
+            </div>
+            <!-- 身體與雙手裝備 -->
+            <div class="flex items-start -mt-0.5 z-10">
+              <div id="avatar-left-arm" class="w-4 h-11 bg-amber-300 border-3 border-slate-900 rounded-md -mr-0.5 relative">
+                <span id="avatar-shield-item" class="absolute -left-5 -top-1 text-2xl"></span>
+              </div>
+              <div id="avatar-torso-box" class="w-14 h-12 bg-sky-500 border-3 border-slate-900 rounded-md flex items-center justify-center text-white font-black text-sm">
+                🪲
+              </div>
+              <div id="avatar-right-arm" class="w-4 h-11 bg-amber-300 border-3 border-slate-900 rounded-md -ml-0.5 relative">
+                <span id="avatar-weapon-item" class="absolute -right-5 -top-2 text-2xl"></span>
+              </div>
+            </div>
+            <!-- 雙腿 -->
+            <div class="flex -mt-0.5 z-10">
+              <div id="avatar-left-leg" class="w-6.5 h-10 bg-emerald-500 border-3 border-slate-900 rounded-b-md"></div>
+              <div id="avatar-right-leg" class="w-6.5 h-10 bg-emerald-500 border-3 border-slate-900 rounded-b-md -ml-0.5"></div>
+            </div>
+          </div>
+
+          <div id="equipped-item-name" class="mt-1 bg-slate-900 text-amber-300 text-xs font-black px-3 py-1 rounded-xl text-center">
+            海洋船長帽
+          </div>
+
+          <!-- 6 種方塊人配色選擇器 -->
+          <div class="mt-2.5 flex items-center gap-2">
+            <span class="text-[11px] font-black text-slate-700">角色配色：</span>
+            <div id="skin-selector-row" class="flex items-center gap-1.5">
+              <!-- 由 JS 動態渲染 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 寶物庫分類篩選標籤 -->
+        <div class="grid grid-cols-5 gap-1 mb-2.5">
+          <button onclick="setVaultCategory('all')" data-cat="all" class="vault-tab-btn bg-slate-900 text-white text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-900">全部</button>
+          <button onclick="setVaultCategory('head')" data-cat="head" class="vault-tab-btn bg-slate-100 text-slate-700 text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-300">頭飾</button>
+          <button onclick="setVaultCategory('weapon')" data-cat="weapon" class="vault-tab-btn bg-slate-100 text-slate-700 text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-300">武器</button>
+          <button onclick="setVaultCategory('shield')" data-cat="shield" class="vault-tab-btn bg-slate-100 text-slate-700 text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-300">盾牌</button>
+          <button onclick="setVaultCategory('back')" data-cat="back" class="vault-tab-btn bg-slate-100 text-slate-700 text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-300">背飾</button>
+        </div>
+
+        <!-- 15 件永久寶物收藏網格 -->
+        <div id="inventory-grid" class="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto pr-1">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==========================================================================
+       互動視窗 1：🎁 導尿紀錄獎勵 & 300ml 傳說寶箱開啟 Modal
+       ========================================================================== -->
+  <div id="reward-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-[0_10px_0_#0f172a] animate-pop relative overflow-hidden">
+      <div id="reward-badge" class="inline-block bg-amber-300 border-2 border-slate-900 text-slate-900 font-black text-xs px-3 py-1 rounded-full mb-2">
+        🌟 水能量達標獎勵！
+      </div>
+      <h2 id="reward-title" class="text-2xl font-black text-slate-900 mb-2">太厲害了！解鎖傳說寶箱！</h2>
+      <p id="reward-message" class="text-sm font-bold text-slate-600 mb-4 leading-relaxed">
+        你成功喝了足夠的水並完成導尿！點擊下方發光的方塊寶箱領取稀有寶物吧！
+      </p>
+
+      <!-- 300ml 專屬互動寶箱區 -->
+      <div id="chest-interactive-area" class="my-4">
+        <button id="btn-open-chest" onclick="openTreasureChest()" class="block-btn mx-auto w-44 h-40 bg-gradient-to-b from-amber-300 to-amber-500 roblox-studs rounded-3xl flex flex-col items-center justify-center chest-shake">
+          <span class="text-6xl mb-1 drop-shadow-[0_3px_0_#0f172a]">🧰</span>
+          <span class="bg-slate-900 text-amber-300 text-xs font-black px-3 py-1 rounded-full">點我開啟寶箱！</span>
+        </button>
+
+        <!-- 開箱後獲得的寶物展示 -->
+        <div id="chest-opened-result" class="hidden bg-amber-50 border-3 border-amber-400 rounded-2xl p-4 animate-pop">
+          <div id="won-treasure-status-tag" class="text-xs font-black text-amber-700 mb-1">🎉 獲得稀有方塊寶物！</div>
+          <div id="won-treasure-icon" class="text-5xl my-1">👑</div>
+          <div id="won-treasure-name" class="text-lg font-black text-slate-900">鑽石皇冠</div>
+          <div id="won-treasure-rarity" class="text-xs font-bold text-slate-500">已自動穿戴並存入永久寶物庫</div>
+        </div>
+      </div>
+
+      <!-- 獲得金幣與禮盒摘要 -->
+      <div class="bg-sky-100 border-2 border-sky-400 rounded-2xl py-2.5 px-4 mb-5 flex flex-wrap items-center justify-center gap-3">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xl">🪙</span>
+          <span class="font-black text-sky-950">獲得 <span id="won-coins-amount" class="font-num text-xl text-amber-600">+150</span> 金幣</span>
+        </div>
+        <div id="won-gift-box-badge" class="hidden flex items-center gap-1 bg-pink-200 border border-pink-400 px-2.5 py-0.5 rounded-xl">
+          <span class="text-base">🎁</span>
+          <span class="font-black text-xs text-pink-950">+1 結盟禮盒</span>
+        </div>
+      </div>
+
+      <button id="btn-reward-confirm" onclick="closeRewardModalAndStart()" class="block-btn w-full bg-emerald-500 text-white py-3.5 rounded-2xl font-black text-lg">
+        🚀 立即開始 1 分鐘冒險！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       互動視窗 2：⏰ 1 分鐘冒險時間到！(00:00) 溫馨喝水提醒 Modal
+       ========================================================================== -->
+  <div id="timeout-modal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-[0_10px_0_#0f172a] animate-pop">
+      <div class="w-20 h-20 mx-auto bg-sky-400 border-4 border-slate-900 rounded-3xl flex items-center justify-center text-5xl mb-3 shadow-[0_5px_0_#0f172a] animate-bob">
+        ⏰
+      </div>
+      <h2 class="text-2xl font-black text-slate-900 mb-2">1 分鐘冒險時間到！</h2>
+      <div class="bg-sky-50 border-3 border-sky-300 rounded-2xl p-4 mb-4">
+        <p class="text-base font-black text-sky-900 leading-relaxed mb-2">
+          「現在去喝一杯水吧！下次導尿再回來繼續擴張你的方塊王國！💧」
+        </p>
+        <p class="text-xs font-bold text-slate-600">
+          你的金幣、寶物與領地進度都已經自動存檔好囉！
+        </p>
+      </div>
+
+      <div id="session-summary-box" class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3 mb-5 text-xs font-bold text-slate-700">
+        本次冒險擴張了 <span id="session-actions-count" class="font-num text-base font-black text-amber-600">0</span> 個新方塊領地！
+      </div>
+
+      <button onclick="closeTimeoutModal()" class="block-btn w-full bg-sky-500 text-white py-3.5 rounded-2xl font-black text-lg">
+        🥤 好的！我去喝水囉！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       互動視窗 3：👑 方塊大陸統一大結局 (解鎖新大陸 / 銀河大師巡迴) Modal
+       ========================================================================== -->
+  <div id="victory-modal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-amber-100 to-white border-4 border-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-[0_10px_0_#0f172a] animate-pop">
+      <div id="victory-icon" class="text-6xl mb-2 animate-bob">👑</div>
+      <div id="victory-badge" class="inline-block bg-amber-400 border-2 border-slate-900 text-slate-900 font-black text-xs px-3 py-1 rounded-full mb-2">
+        全 12 座方塊領地制霸！
+      </div>
+      <h2 id="victory-title" class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">🎉 大陸統一！新大陸航線解鎖！</h2>
+      <p id="victory-message" class="text-sm font-bold text-slate-600 mb-5 leading-relaxed">
+        太強了！你透過規律導尿與努力喝水，成功征服並結盟了整座大陸！所有的<span class="text-amber-600 font-black">永久方塊寶物衣櫥、金幣與結盟禮盒</span>都會 100% 保留，準備好啟航前往下一座神秘大陸了嗎？
+      </p>
+
+      <button id="btn-victory-next" onclick="handleVictoryNextStep()" class="block-btn w-full bg-amber-400 text-slate-900 py-3.5 rounded-2xl font-black text-lg">
+        ⛵ 立即啟航前往新大陸！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       互動視窗 4：⚙️ 家長/老師重置確認 Modal (絕不使用原生 confirm/alert)
+       ========================================================================== -->
+  <div id="reset-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-sm w-full p-6 text-center shadow-[0_10px_0_#0f172a] animate-pop">
+      <div class="text-4xl mb-2">⚙️</div>
+      <h3 class="text-xl font-black text-slate-900 mb-2">重置遊戲進度確認</h3>
+      <p class="text-xs font-bold text-slate-600 mb-5 leading-relaxed">
+        此功能供家長或老師重設紀錄。確定要清除所有導尿紀錄、寶物、金幣與地圖進度，重新開始嗎？
+      </p>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closeResetModal()" class="block-btn bg-slate-200 text-slate-800 py-2.5 rounded-xl font-black text-sm">
+          取消返回
+        </button>
+        <button onclick="confirmResetAllData()" class="block-btn bg-rose-500 text-white py-2.5 rounded-xl font-black text-sm">
+          確定全部重置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       互動視窗 5：🏝️ 2.5D 方塊島嶼探索與互動場景 Modal (點擊地圖島嶼進入)
+       ========================================================================== -->
+  <div id="island-explore-modal" class="fixed inset-0 z-40 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4 pt-20 sm:pt-22">
+    <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-2xl w-full overflow-hidden shadow-[0_12px_0_#0f172a] animate-pop flex flex-col max-h-[88vh]">
+      <!-- 頂部島嶼標題與返回按鈕 -->
+      <div id="island-modal-header" class="bg-sky-400 roblox-studs border-b-4 border-slate-900 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div id="island-header-icon" class="w-12 h-12 rounded-2xl bg-white border-3 border-slate-900 flex items-center justify-center p-1 shadow-[0_3px_0_#0f172a] shrink-0">
+            🪲
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="island-header-title" class="text-lg sm:text-xl font-black text-slate-900 bg-white/90 px-2.5 py-0.5 rounded-xl border-2 border-slate-900">
+                清泉森林
+              </h3>
+              <span id="island-status-pill" class="text-xs font-black px-2.5 py-0.5 rounded-lg bg-slate-900 text-amber-300">
+                可探索領地
+              </span>
+            </div>
+            <p id="island-header-desc" class="text-xs font-black text-slate-900/90 mt-0.5 bg-white/75 inline-block px-2 py-0.5 rounded-md">
+              充滿清澈泉水的方塊森林！
+            </p>
+          </div>
+        </div>
+
+        <button onclick="closeIslandModal()" class="block-btn bg-white hover:bg-amber-100 text-slate-900 px-3.5 py-2 rounded-2xl font-black text-xs sm:text-sm whitespace-nowrap flex items-center gap-1">
+          <span>🔙</span> 返回群島地圖
+        </button>
+      </div>
+
+      <!-- 2.5D Roblox 方塊島嶼互動舞台 -->
+      <div class="p-3 sm:p-4 overflow-y-auto space-y-3.5">
+        <div id="island-stage-bg" class="relative rounded-3xl border-3 border-slate-900 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 p-4 min-h-[235px] sm:min-h-[255px] flex flex-col justify-between overflow-hidden">
+          <!-- 天空裝飾與島嶼吉祥物 -->
+          <div class="flex items-center justify-between text-xs font-black text-slate-700 z-10">
+            <span class="bg-white/85 border-2 border-slate-900 px-2.5 py-1 rounded-xl flex items-center gap-1">
+              <span>☁️</span> <span id="island-tribe-label">樹靈方塊族領地</span>
+            </span>
+            <button onclick="petIslandMascot()" class="block-btn bg-white/95 hover:bg-amber-100 px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1" title="點點看島嶼小夥伴！">
+              <span id="island-mascot-emoji" class="text-base">🐿️</span>
+              <span id="island-mascot-name">互動小夥伴</span>
+            </button>
+          </div>
+
+          <!-- 守護者對話氣泡框 -->
+          <div class="relative z-20 mx-auto max-w-md w-full my-1">
+            <div class="bg-white border-3 border-slate-900 rounded-2xl px-3.5 py-2 shadow-[0_4px_0_#0f172a] text-center">
+              <div class="text-[10px] font-black text-sky-700 mb-0.5" id="island-npc-title">🧙 島嶼守護者說：</div>
+              <p id="island-npc-speech" class="text-xs sm:text-sm font-black text-slate-800 leading-snug">
+                「歡迎來到這座方塊島嶼！先敲敲旁邊的水能量水晶礦，或是跟我玩快問快答吧！」
+              </p>
+            </div>
+          </div>
+
+          <!-- 舞台中央三大互動角色與物件：玩家方塊英雄 + 水能量水晶礦 + 島嶼守護者 NPC -->
+          <div class="relative z-10 grid grid-cols-3 items-end gap-2 pt-2 pb-3 px-1 sm:px-4">
+            <!-- 1. 玩家穿戴完整裝備的 Roblox 方塊冒險家 -->
+            <div class="flex flex-col items-center">
+              <div id="stage-hero-wrapper" onclick="heroStageCheer()" class="cursor-pointer flex flex-col items-center relative" title="點擊讓英雄跳躍歡呼！">
+                <!-- 背飾 -->
+                <div id="stage-hero-back" class="absolute top-6 -z-0 text-3xl scale-110"></div>
+                <!-- 頭飾 -->
+                <div id="stage-hero-head-gear" class="text-2xl -mb-1.5 z-20 h-6 flex items-center justify-center"></div>
+                <!-- 頭 -->
+                <div id="stage-hero-head" class="w-11 h-9 bg-amber-300 border-3 border-slate-900 rounded-lg flex flex-col items-center justify-center z-10">
+                  <div class="flex gap-2 mb-0.5">
+                    <div class="w-1.5 h-2 bg-slate-900 rounded-full"></div>
+                    <div class="w-1.5 h-2 bg-slate-900 rounded-full"></div>
+                  </div>
+                  <div class="w-4 h-1.5 border-b-2 border-slate-900 rounded-b-full"></div>
+                </div>
+                <!-- 身體與雙手裝備 -->
+                <div class="flex items-start -mt-0.5 z-10">
+                  <div id="stage-hero-larm" class="w-3 h-8 bg-amber-300 border-2 border-slate-900 rounded-sm -mr-0.5 relative">
+                    <span id="stage-hero-shield" class="absolute -left-4 -top-1 text-lg"></span>
+                  </div>
+                  <div id="stage-hero-torso" class="w-11 h-9 bg-sky-500 border-3 border-slate-900 rounded-sm flex items-center justify-center text-white text-xs font-black">
+                    🪲
+                  </div>
+                  <div id="stage-hero-rarm" class="w-3 h-8 bg-amber-300 border-2 border-slate-900 rounded-sm -ml-0.5 relative">
+                    <span id="stage-hero-weapon" class="absolute -right-4 -top-1.5 text-lg"></span>
+                  </div>
+                </div>
+                <!-- 雙腿 -->
+                <div class="flex -mt-0.5 z-10">
+                  <div id="stage-hero-lleg" class="w-5 h-7 bg-emerald-500 border-2 border-slate-900 rounded-b-sm"></div>
+                  <div id="stage-hero-rleg" class="w-5 h-7 bg-emerald-500 border-2 border-slate-900 rounded-b-sm -ml-0.5"></div>
+                </div>
+              </div>
+              <span class="mt-1 bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-md">你 (冒險家)</span>
+            </div>
+
+            <!-- 2. 中央互動物件：敲敲水能量水晶礦 / 神秘木箱 (點 3 下敲開領金幣) -->
+            <div class="flex flex-col items-center">
+              <button id="stage-crystal-btn" onclick="tapIslandCrystal()" class="group relative flex flex-col items-center focus:outline-none cursor-pointer">
+                <div id="stage-crystal-badge" class="mb-1 bg-amber-300 border-2 border-slate-900 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full shadow">
+                  ⛏️ 點 3 下敲開！
+                </div>
+                <div id="stage-crystal-box" class="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-cyan-300 roblox-studs border-3 border-slate-900 shadow-[0_6px_0_#0f172a] flex flex-col items-center justify-center transition-transform group-hover:scale-105">
+                  <span id="stage-crystal-icon" class="text-4xl sm:text-5xl drop-shadow">💎</span>
+                  <!-- 3 格耐久度點點 -->
+                  <div id="stage-crystal-hp" class="flex gap-1 mt-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
+                  </div>
+                </div>
+              </button>
+              <span id="stage-crystal-label" class="mt-1 bg-cyan-900 text-cyan-100 text-[10px] font-black px-2 py-0.5 rounded-md">水能量水晶礦</span>
+            </div>
+
+            <!-- 3. 島嶼守護者 Roblox 方塊 NPC -->
+            <div class="flex flex-col items-center">
+              <div id="stage-npc-wrapper" onclick="highFiveGuardian()" class="cursor-pointer flex flex-col items-center animate-bob" title="點擊跟守護者擊掌！">
+                <div id="stage-npc-hat" class="text-2xl -mb-1.5 z-20 h-6 flex items-center justify-center">🌿</div>
+                <div id="stage-npc-head" class="w-11 h-9 bg-amber-200 border-3 border-slate-900 rounded-lg flex flex-col items-center justify-center z-10">
+                  <div class="flex gap-2 mb-0.5">
+                    <div class="w-1.5 h-2 bg-slate-900 rounded-full"></div>
+                    <div class="w-1.5 h-2 bg-slate-900 rounded-full"></div>
+                  </div>
+                  <div class="w-4 h-1.5 border-b-2 border-slate-900 rounded-b-full"></div>
+                </div>
+                <div class="flex items-start -mt-0.5 z-10">
+                  <div class="w-3 h-8 bg-amber-200 border-2 border-slate-900 rounded-sm -mr-0.5"></div>
+                  <div id="stage-npc-torso" class="w-11 h-9 bg-emerald-600 border-3 border-slate-900 rounded-sm flex items-center justify-center text-white text-xs font-black">
+                    ⭐
+                  </div>
+                  <div class="w-3 h-8 bg-amber-200 border-2 border-slate-900 rounded-sm -ml-0.5"></div>
+                </div>
+                <div class="flex -mt-0.5 z-10">
+                  <div class="w-5 h-7 bg-slate-700 border-2 border-slate-900 rounded-b-sm"></div>
+                  <div class="w-5 h-7 bg-slate-700 border-2 border-slate-900 rounded-b-sm -ml-0.5"></div>
+                </div>
+              </div>
+              <span id="stage-npc-name" class="mt-1 bg-amber-400 border border-slate-900 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-md">清泉村長</span>
+            </div>
+          </div>
+
+          <!-- 底部方塊草地平台 -->
+          <div id="island-ground-strip" class="absolute bottom-0 inset-x-0 h-5 bg-emerald-500 roblox-studs border-t-3 border-slate-900"></div>
+        </div>
+
+        <!-- 互動面板 1：守護者趣味二選一快問快答 & 擊掌 -->
+        <div id="island-quiz-card" class="bg-amber-50 border-3 border-slate-900 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-1.5">
+              <span>💬</span> 守護者挑戰：<span id="island-quiz-question" class="text-sky-800">多喝水可以讓身體充滿能量嗎？</span>
+            </span>
+            <button onclick="highFiveGuardian()" class="block-btn bg-pink-300 text-slate-900 px-2.5 py-1 rounded-xl text-xs font-black whitespace-nowrap">
+              🙌 擊掌打招呼
+            </button>
+          </div>
+          <div id="island-quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- 由 JS 動態生成兩個選項按鈕 -->
+          </div>
+        </div>
+
+        <!-- 互動面板 2：領地核心決策（尚未擁有時顯示「佔領 / 結盟」；已擁有時顯示「領取領地紅利」） -->
+        <div id="island-decision-area">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示氣泡 (Toast Notification) -->
+  <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white border-3 border-amber-400 px-5 py-2.5 rounded-2xl font-black text-sm shadow-xl transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+    提示訊息
+  </div>
+
+  <!-- ==========================================================================
+       JavaScript 遊戲邏輯引擎
+       ========================================================================== -->
+  <script>
+    /* --------------------------------------------------------------------------
+       1. 遊戲靜態資料庫：15 件永久可換裝甲蟲裝扮、6 種角色配色、3 大甲蟲主題大陸 (共 36 座甲蟲領地)
+       -------------------------------------------------------------------------- */
+    const AVATAR_SKINS = [
+      { id: 'classic', name: '獨角仙戰士配色', head: 'bg-amber-300', torso: 'bg-amber-800', legs: 'bg-emerald-600', swatch: 'bg-amber-700' },
+      { id: 'aqua', name: '水能量藍兜蟲', head: 'bg-cyan-200', torso: 'bg-sky-500', legs: 'bg-blue-600', swatch: 'bg-sky-500' },
+      { id: 'forest', name: '森林綠金龜', head: 'bg-amber-200', torso: 'bg-emerald-600', legs: 'bg-lime-700', swatch: 'bg-emerald-500' },
+      { id: 'royal', name: '皇家紫閃蝶騎士', head: 'bg-amber-300', torso: 'bg-indigo-600', legs: 'bg-slate-700', swatch: 'bg-indigo-600' },
+      { id: 'pink', name: '櫻花瓢蟲甜心', head: 'bg-rose-200', torso: 'bg-rose-500', legs: 'bg-pink-400', swatch: 'bg-rose-500' },
+      { id: 'ninja', name: '黑曜石大鍬忍者', head: 'bg-slate-700', torso: 'bg-slate-900', legs: 'bg-amber-500', swatch: 'bg-slate-800' }
+    ];
+
+    const TREASURE_CATALOG = [
+      // 頭飾 (head) - 5 件
+      { id: 'captain_hat', name: '甲蟲探險家頭盔', icon: '🪖', rarity: '稀有', slot: 'head', slotLabel: '頭飾' },
+      { id: 'aqua_headphones', name: '水能量蟬鳴耳機', icon: '🎧', rarity: '稀有', slot: 'head', slotLabel: '頭飾' },
+      { id: 'hero_helmet', name: '獨角仙巨角頭冠', icon: '🦏', rarity: '史詩', slot: 'head', slotLabel: '頭飾' },
+      { id: 'angel_halo', name: '彩虹金龜光環', icon: '😇', rarity: '史詩', slot: 'head', slotLabel: '頭飾' },
+      { id: 'diamond_crown', name: '赫克力士王者皇冠', icon: '👑', rarity: '傳說', slot: 'head', slotLabel: '頭飾' },
+
+      // 手持武器 (weapon) - 4 件
+      { id: 'rainbow_blaster', name: '樹液水能量噴射槍', icon: '🔫', rarity: '稀有', slot: 'weapon', slotLabel: '武器' },
+      { id: 'star_wand', name: '螢火蟲星光法杖', icon: '🪄', rarity: '史詩', slot: 'weapon', slotLabel: '武器' },
+      { id: 'gold_sword', name: '黃金大鍬巨顎劍', icon: '🗡️', rarity: '傳說', slot: 'weapon', slotLabel: '武器' },
+      { id: 'aqua_trident', name: '海神大兜三叉戟', icon: '🔱', rarity: '傳說', slot: 'weapon', slotLabel: '武器' },
+
+      // 盾牌／副手 (shield) - 3 件
+      { id: 'royal_seal_shield', name: '甲蟲部落結盟徽章', icon: '🏵️', rarity: '稀有', slot: 'shield', slotLabel: '盾牌' },
+      { id: 'dragon_shield', name: '七星瓢蟲硬殼盾', icon: '🐞', rarity: '史詩', slot: 'shield', slotLabel: '盾牌' },
+      { id: 'rainbow_shield', name: '彩虹鍬形蟲閃耀盾', icon: '🛡️', rarity: '傳說', slot: 'shield', slotLabel: '盾牌' },
+
+      // 背飾／披風 (back) - 3 件
+      { id: 'royal_cape', name: '皇家樹液披風', icon: '🧣', rarity: '稀有', slot: 'back', slotLabel: '背飾' },
+      { id: 'aqua_jetpack', name: '水能量鞘翅噴射器', icon: '🚀', rarity: '史詩', slot: 'back', slotLabel: '背飾' },
+      { id: 'legend_wings', name: '傳說黃金甲蟲飛翼', icon: '🪽', rarity: '傳說', slot: 'back', slotLabel: '背飾' }
+    ];
+
+    const CONTINENTS_DATA = [
+      {
+        id: 'emerald',
+        index: 0,
+        shortName: '第一大陸',
+        name: '第一大陸：巨木甲蟲方塊森林',
+        icon: '🌳',
+        subtitle: '充滿香甜樹液的巨木森林，收服獨角仙、鍬形蟲與赫克力士大兜蟲領地！',
+        mapBgClass: 'bg-emerald-200 roblox-studs',
+        stageBgClass: 'from-sky-200 via-lime-100 to-emerald-200',
+        groundBgClass: 'bg-amber-700',
+        skyDecor: '🍃',
+        unlockHint: '初始開放大陸',
+        islands: [
+          {
+            id: 0, name: '獨角仙樹洞營地', tribe: '獨角仙騎士團', icon: '🪲', artType: 'rhino_beetle', color: 'bg-amber-400', cost: 0,
+            desc: '你的甲蟲冒險大本營，樹洞裡流淌著滿滿的水能量樹液！', neighbors: [1, 3],
+            npcName: '獨角仙隊長', npcHat: '🪖', npcTorso: 'bg-amber-800', mascotIcon: '🐛', mascotName: '白胖獨角仙寶寶',
+            greeting: '「歡迎回到獨角仙營地！敲敲水晶礦補充金幣，準備好就去拜訪其他甲蟲領地吧！」',
+            quizQ: '獨角仙是完全變態昆蟲，牠的一生要經過哪四個階段？',
+            quizOptions: ['卵 ➔ 幼蟲(雞母蟲) ➔ 蛹 ➔ 成蟲', '直接從石頭變出來'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 1, name: '扁鍬形蟲峽谷', tribe: '巨顎扁鍬族', icon: '✂️', artType: 'stag_beetle', color: 'bg-emerald-400', cost: 80,
+            desc: '扁鍬形蟲用強壯的大顎守護著清澈山泉水！', neighbors: [0, 2, 4],
+            npcName: '扁鍬武士', npcHat: '🌿', npcTorso: 'bg-slate-800', mascotIcon: '🪲', mascotName: '小扁鍬',
+            greeting: '「喀嚓！鍬形蟲的大顎就像一把大剪刀，但我們最喜歡喝甜甜的樹液跟乾淨的水！」',
+            quizQ: '運動或流汗之後，身體水分流失了，應該怎麼做最棒？',
+            quizOptions: ['趕快補充一杯乾淨的白開水', '忍住完全不喝水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 2, name: '七星瓢蟲花園', tribe: '圓點瓢蟲衛隊', icon: '🐞', artType: 'ladybug', color: 'bg-rose-400', cost: 100,
+            desc: '開滿野花的方塊草地，七星瓢蟲在這裡保護植物。', neighbors: [1, 5],
+            npcName: '瓢蟲巡邏員', npcHat: '🎀', npcTorso: 'bg-rose-600', mascotIcon: '🐞', mascotName: '迷你小瓢蟲',
+            greeting: '「別看我圓圓小小的，我可是農夫的好幫手，專吃害蟲蚜蟲喔！」',
+            quizQ: '七星瓢蟲最喜歡吃哪一種害蟲，保護花草長大？',
+            quizOptions: ['蚜蟲', '大西瓜'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 3, name: '吉丁蟲寶石林', tribe: '七彩珠光族', icon: '💎', artType: 'jewel_beetle', color: 'bg-cyan-400', cost: 90,
+            desc: '陽光照射在吉丁蟲背上，會閃耀出像寶石一樣的金屬光澤！', neighbors: [0, 4, 6],
+            npcName: '吉丁蟲工匠', npcHat: '🕶️', npcTorso: 'bg-teal-600', mascotIcon: '✨', mascotName: '閃亮小吉丁',
+            greeting: '「閃亮亮！吉丁蟲的翅膀硬殼會折射陽光，就像你每天達標 300ml 一樣耀眼！」',
+            quizQ: '導尿量達到多少 ml 以上，就能開啟傳說甲蟲寶箱？',
+            quizOptions: ['300 ml 以上！', '10 ml'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 4, name: '長戟大兜蟲高地', tribe: '赫克力士巨角團', icon: '⚔️', artType: 'hercules_beetle', color: 'bg-yellow-400', cost: 120,
+            desc: '世界上最長的大兜蟲王國，擁有超級帥氣的黃金長角！', neighbors: [1, 3, 5, 7],
+            npcName: '赫克力士將軍', npcHat: '👑', npcTorso: 'bg-amber-700', mascotIcon: '🪲', mascotName: '小長戟兜蟲',
+            greeting: '「赫克力士大兜蟲可以舉起比自己重好幾十倍的東西，全靠平時補充足夠水分與營養！」',
+            quizQ: '世界上體型最長、力氣超大的「赫克力士大兜蟲」最明顯的特徵是什麼？',
+            quizOptions: ['頭和胸部有兩根超長的威武大角！', '長得像一條蛇'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 5, name: '天牛長鬚樹梢', tribe: '長觸角探險隊', icon: '📡', artType: 'longhorn_beetle', color: 'bg-indigo-400', cost: 140,
+            desc: '天牛揮舞著比身體還長的觸角，偵測天空中的水能量！', neighbors: [2, 4, 8],
+            npcName: '星天牛偵察兵', npcHat: '🎧', npcTorso: 'bg-indigo-700', mascotIcon: '🐜', mascotName: '斑點小天牛',
+            greeting: '「我的長觸角就像雷達，能感應到誰今天有乖乖喝水、按時導尿喔！」',
+            quizQ: '天牛頭上那兩根長長的「觸角」主要用來做什麼？',
+            quizOptions: ['探索方向、感應氣味與周圍環境', '當作筷子吃飯'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 6, name: '龍蝨水塘綠洲', tribe: '潛水甲蟲泳隊', icon: '🏊', artType: 'diving_beetle', color: 'bg-sky-400', cost: 110,
+            desc: '清澈見底的方塊池塘，龍蝨是住在水裡的游泳高手甲蟲！', neighbors: [3, 7, 9],
+            npcName: '龍蝨游泳教練', npcHat: '🥽', npcTorso: 'bg-sky-600', mascotIcon: '🐸', mascotName: '池塘小水蟲',
+            greeting: '「噗通！你知道嗎？龍蝨也是甲蟲喔！我們在翅膀下面藏著空氣泡泡就能在水裡游泳！」',
+            quizQ: '生活在水裡的「龍蝨」屬於哪一種昆蟲？',
+            quizOptions: ['會游泳的水生甲蟲！', '會噴火的恐龍'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 7, name: '彩虹鍬形蟲瀑布', tribe: '七彩光澤長老會', icon: '🌈', artType: 'rainbow_stag', color: 'bg-violet-400', cost: 150,
+            desc: '世界最美麗的彩虹鍬形蟲守護著七彩水能量瀑布！', neighbors: [4, 6, 8, 10],
+            npcName: '彩虹鍬長老', npcHat: '✨', npcTorso: 'bg-purple-600', mascotIcon: '🦄', mascotName: '七彩小鍬',
+            greeting: '「彩虹鍬形蟲遇到危險時會把大顎往下彎裝死，遇到好朋友則會熱情揮手！」',
+            quizQ: '口渴的時候，喝哪一種飲料對身體最健康解渴？',
+            quizOptions: ['純淨的白開水', '超甜碳酸汽水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 8, name: '高卡薩斯南洋堡', tribe: '三叉角鋼鐵衛隊', icon: '🔱', artType: 'caucasus_beetle', color: 'bg-orange-400', cost: 160,
+            desc: '擁有三根威風凜凜巨角的南洋大兜蟲鋼鐵要塞！', neighbors: [5, 7, 11],
+            npcName: '南洋大兜統領', npcHat: '⛑️', npcTorso: 'bg-orange-700', mascotIcon: '🛡️', mascotName: '三叉角小衛兵',
+            greeting: '「我們高卡薩斯南洋大兜蟲頭上有三根帥氣的角！每天定時導尿就是保護身體的最佳護盾！」',
+            quizQ: '高卡薩斯南洋大兜蟲最帥氣的外型特徵是什麼？',
+            quizOptions: ['擁有三根威武的巨角！', '有八條章魚腳'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 9, name: '竹林大鍬形蟲秘境', tribe: '隱士大鍬武術家', icon: '🎍', artType: 'sap_oak_tree', color: 'bg-lime-400', cost: 130,
+            desc: '台灣國寶級的台灣大鍬形蟲在香甜樹液橡樹林中修練！', neighbors: [6, 10],
+            npcName: '大鍬形蟲師父', npcHat: '🎋', npcTorso: 'bg-lime-700', mascotIcon: '🐼', mascotName: '竹林小鍬',
+            greeting: '「嘿哈！真正的甲蟲武術家，每天都會固定時間喝水與導尿，保持身體最佳狀態！」',
+            quizQ: '下列哪一個是自律小英雄的表現？',
+            quizOptions: ['時間到了主動喝水與完成導尿', '一直忘記喝水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 10, name: '螢火蟲星光谷', tribe: '夜光甲蟲領航員', icon: '✨', artType: 'firefly_beetle', color: 'bg-purple-400', cost: 180,
+            desc: '夜晚會發光的螢火蟲其實也是甲蟲家族的一員喔！', neighbors: [7, 9, 11],
+            npcName: '螢火蟲領航員', npcHat: '🎓', npcTorso: 'bg-indigo-800', mascotIcon: '💡', mascotName: '發光小螢火蟲',
+            greeting: '「一閃一閃亮晶晶！你知道嗎？螢火蟲也是甲蟲喔，我們只住在水質乾淨無污染的地方！」',
+            quizQ: '會發光的「螢火蟲」其實屬於哪一個昆蟲大家族？',
+            quizOptions: ['甲蟲（鞘翅目）家族！', '魚類家族'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 11, name: '黃金鬼豔鍬形蟲王都', tribe: '甲蟲皇家議會', icon: '👑', artType: 'golden_stag', color: 'bg-amber-400', cost: 220,
+            desc: '巨木森林最輝煌的終極王都，由黃金鬼豔鍬形蟲鎮守！', neighbors: [8, 10],
+            npcName: '鬼豔鍬形蟲國王', npcHat: '👑', npcTorso: 'bg-amber-600', mascotIcon: '🦁', mascotName: '黃金小鍬王',
+            greeting: '「勇敢的甲蟲冒險家！只要統一這座黃金王都，就能開啟前往『第二大陸：海神大兜水世界』的航線！」',
+            quizQ: '統一第一大陸全 12 座甲蟲領地後，會發生什麼驚喜？',
+            quizOptions: ['解鎖全新「第二大陸：海神大兜水世界」！', '所有寶物不見'],
+            quizCorrectIdx: 0
+          }
+        ]
+      },
+      {
+        id: 'coral',
+        index: 1,
+        shortName: '第二大陸',
+        name: '第二大陸：海神大兜水世界',
+        icon: '🌊',
+        subtitle: '海神大兜蟲、水生甲蟲與濕地精靈守護的水能量王國！',
+        mapBgClass: 'bg-cyan-300 roblox-studs',
+        stageBgClass: 'from-cyan-300 via-teal-200 to-blue-300',
+        groundBgClass: 'bg-amber-300',
+        skyDecor: '🫧',
+        unlockHint: '統一第一大陸（12/12）解鎖',
+        islands: [
+          {
+            id: 0, name: '海神大兜蟲海岸營', tribe: '海神大兜騎士團', icon: '🔱', artType: 'neptune_beetle', color: 'bg-cyan-400', cost: 0,
+            desc: '以希臘海神命名的海神大兜蟲，在碧藍海岸歡迎你的到來！', neighbors: [1, 3],
+            npcName: '海神大兜統帥', npcHat: '🔱', npcTorso: 'bg-cyan-700', mascotIcon: '🪲', mascotName: '小海神兜蟲',
+            greeting: '「歡迎來到海神大兜水世界！海神大兜蟲擁有長長的絨毛角，最喜歡充滿水能量的勇者！」',
+            quizQ: '我們身體裡的水分就像大海一樣重要，每天應該怎麼喝水？',
+            quizOptions: ['分次慢慢喝、定時補充白開水', '一整天都不喝，睡前才喝'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 1, name: '海岸虎甲蟲奔馳灣', tribe: '海岸步行蟲隊', icon: '🦀', artType: 'tiger_beetle', color: 'bg-teal-300', cost: 110,
+            desc: '在海岸沙灘上奔跑速度超快的虎甲蟲領地！', neighbors: [0, 2, 4],
+            npcName: '虎甲蟲領航員', npcHat: '🕶️', npcTorso: 'bg-teal-700', mascotIcon: '🐆', mascotName: '斑紋小虎甲',
+            greeting: '「虎甲蟲因為跑得飛快、常在前面帶路，又被叫做『攔路虎』！多喝水才能跑得跟我一樣快！」',
+            quizQ: '如果尿液顏色變得深黃色，代表身體在提醒你什麼？',
+            quizOptions: ['該多喝一點水囉！', '代表可以不用喝水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 2, name: '鼓蟲水波舞池', tribe: '旋渦水甲蟲團', icon: '🌀', artType: 'diving_beetle', color: 'bg-sky-300', cost: 130,
+            desc: '鼓蟲在水面上像陀螺一樣轉圈跳舞，擁有上下兩對眼睛！', neighbors: [1, 5],
+            npcName: '鼓蟲舞王', npcHat: '🎧', npcTorso: 'bg-sky-600', mascotIcon: '💫', mascotName: '轉圈小鼓蟲',
+            greeting: '「轉啊轉～鼓蟲的眼睛分成上下兩半，一半看水面上的天空、一半看水底的魚兒，超酷吧！」',
+            quizQ: '喝足夠的水，可以讓尿液變成什麼健康的顏色？',
+            quizOptions: ['清澈的淡黃色或接近透明', '深咖啡色'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 3, name: '白兜蟲珍珠沙洲', tribe: '雪白大兜護衛隊', icon: '🤍', artType: 'white_rhino', color: 'bg-slate-200', cost: 120,
+            desc: '擁有像珍珠一樣象牙白外殼的稀有白兜蟲王國！', neighbors: [0, 4, 6],
+            npcName: '白兜蟲騎士', npcHat: '🛡️', npcTorso: 'bg-slate-600', mascotIcon: '🦪', mascotName: '珍珠小白兜',
+            greeting: '「白兜蟲的外殼在乾燥時是漂亮的象牙白色，濕度高時則會變成深褐色，是不是很神奇？」',
+            quizQ: '在學校下課時間，最棒的習慣順序是什麼？',
+            quizOptions: ['先去喝水、按時完成導尿，再去開心玩耍', '一直玩到忘記時間'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 4, name: '藍寶石金龜潟湖', tribe: '碧藍金龜族', icon: '💠', artType: 'jewel_beetle', color: 'bg-blue-400', cost: 150,
+            desc: '全身閃耀寶石藍色光芒的藍金龜守護著平靜潟湖。', neighbors: [1, 3, 5, 7],
+            npcName: '藍寶石金龜長老', npcHat: '💎', npcTorso: 'bg-blue-700', mascotIcon: '🐢', mascotName: '藍寶石小金龜',
+            greeting: '「甲蟲的前翅已經進化成堅硬的『鞘翅』，就像盔甲一樣保護著裡面用來飛行的透明後翅！」',
+            quizQ: '甲蟲背上硬硬的殼叫做「鞘翅」，它的主要功能是什麼？',
+            quizOptions: ['像盔甲一樣保護身體和飛行用的後翅！', '用來當作游泳圈'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 5, name: '海島大鍬形蟲珊瑚礁', tribe: '海洋巨顎衛隊', icon: '🪸', artType: 'stag_beetle', color: 'bg-rose-400', cost: 170,
+            desc: '住在熱帶海島上的巨型大鍬形蟲，力大無窮！', neighbors: [2, 4, 8],
+            npcName: '海島大鍬戰士', npcHat: '⛑️', npcTorso: 'bg-rose-600', mascotIcon: '🐠', mascotName: '珊瑚小鍬',
+            greeting: '「當感覺嘴巴乾乾的時候，就要像海島植物吸收雨水一樣趕快喝水喔！」',
+            quizQ: '當感覺嘴巴乾乾、有點疲倦的時候，先做什麼最好？',
+            quizOptions: ['喝一大口溫開水補充精神', '繼續忍耐不喝水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 6, name: '牙蟲氧氣泡泡泉', tribe: '水草甲蟲探險隊', icon: '🫧', artType: 'beetle_jelly', color: 'bg-emerald-300', cost: 140,
+            desc: '牙蟲會用肚子底下的細毛帶著銀色空氣泡泡在水中漫步，還有甜甜果凍補給！', neighbors: [3, 7, 9],
+            npcName: '牙蟲潛水員', npcHat: '🥽', npcTorso: 'bg-emerald-700', mascotIcon: '🐬', mascotName: '銀泡泡小牙蟲',
+            greeting: '「看我肚子底下閃閃發光的銀色空氣層！有規律的導尿時間表就是你的健康護身符！」',
+            quizQ: '每天固定時間導尿，就像為膀胱設定了什麼？',
+            quizOptions: ['貼心的健康保護鬧鐘！', '奇怪的咒語'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 7, name: '溫泉金龜子暖流谷', tribe: '暖流金龜族', icon: '♨️', artType: 'flower_chafer', color: 'bg-orange-300', cost: 180,
+            desc: '地熱溫泉旁的溫暖山谷，金龜子在這裡快樂採花蜜。', neighbors: [4, 6, 8, 10],
+            npcName: '溫泉金龜長老', npcHat: '🧖', npcTorso: 'bg-orange-600', mascotIcon: '🦭', mascotName: '暖暖小金龜',
+            greeting: '「泡完熱水澡或流汗之後，身體最需要補充一杯溫開水囉！」',
+            quizQ: '洗完熱水澡或流很多汗之後，應該怎麼做？',
+            quizOptions: ['喝一杯水補充身體水分', '立刻吹超強冷氣不喝水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 8, name: '毛象大兜蟲巨浪島', tribe: '巨無霸大兜團', icon: '🐘', artType: 'elephant_beetle', color: 'bg-amber-400', cost: 200,
+            desc: '體重最重、圓滾滾像小猛獁象一樣可愛的毛象大兜蟲王國！', neighbors: [5, 7, 11],
+            npcName: '毛象大兜將軍', npcHat: '🪖', npcTorso: 'bg-amber-800', mascotIcon: '🐳', mascotName: '毛茸茸小兜蟲',
+            greeting: '「毛象大兜蟲身上蓋滿了金黃色的短絨毛，是甲蟲界的重量級冠軍！」',
+            quizQ: '每次導尿達標 300ml，除了開傳說甲蟲寶箱還能獲得什麼？',
+            quizOptions: ['高額金幣與結盟禮盒！', '什麼都沒有'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 9, name: '叩頭蟲彈跳音樂殿', tribe: '彈簧特技甲蟲團', icon: '🤸', artType: 'rotten_log', color: 'bg-indigo-300', cost: 160,
+            desc: '翻倒時會發出「喀噠」一聲彈跳到半空中的特技叩頭蟲，最愛躲在森林朽木裡！', neighbors: [6, 10],
+            npcName: '叩頭蟲雜技師', npcHat: '🎩', npcTorso: 'bg-indigo-600', mascotIcon: '🎶', mascotName: '彈跳小叩頭蟲',
+            greeting: '「喀噠！叩頭蟲就算不小心四腳朝天，也能靠胸部的彈簧機關翻身跳起來！」',
+            quizQ: '把水壺放在書桌或身邊看得到的地方，有什麼好處？',
+            quizOptions: ['隨時提醒自己記得喝水！', '會讓水壺變重拿不動'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 10, name: '戰神大兜蟲潮汐神殿', tribe: '戰神瑪爾斯衛隊', icon: '🏛️', artType: 'caucasus_beetle', color: 'bg-purple-400', cost: 210,
+            desc: '以戰神瑪爾斯命名、全身烏黑發亮的戰神大兜蟲神殿！', neighbors: [7, 9, 11],
+            npcName: '戰神大兜祭司', npcHat: '👑', npcTorso: 'bg-purple-800', mascotIcon: '⚡', mascotName: '黑曜小戰神',
+            greeting: '「戰神大兜蟲的幼蟲期需要將近兩年才能羽化成蟲，耐心與規律就是最強的力量！」',
+            quizQ: '如果一次喝太多水太急，跟「整天平均分次喝水」哪個比較好？',
+            quizOptions: ['整天平均分次喝水最舒服健康！', '一次喝完整桶水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 11, name: '亞特蘭提斯水神甲蟲城', tribe: '深海甲蟲皇家聯盟', icon: '👑', artType: 'golden_scarab', color: 'bg-amber-400', cost: 250,
+            desc: '海神大兜水世界最傳奇的水晶王城！', neighbors: [8, 10],
+            npcName: '海神甲蟲大帝', npcHat: '👑', npcTorso: 'bg-cyan-800', mascotIcon: '🐉', mascotName: '水神小甲蟲',
+            greeting: '「太佩服你了！統一這座水神甲蟲城，就能啟動火箭飛向『第三大陸：星際黃金甲蟲天空城』！」',
+            quizQ: '統一第二大陸全部 12 座甲蟲領地後，將解鎖哪一座夢幻大陸？',
+            quizOptions: ['第三大陸：星際黃金甲蟲天空城！', '回到石器時代'],
+            quizCorrectIdx: 0
+          }
+        ]
+      },
+      {
+        id: 'sky',
+        index: 2,
+        shortName: '第三大陸',
+        name: '第三大陸：星際黃金甲蟲天空城',
+        icon: '🚀',
+        subtitle: '黃金鬼金龜、流星天牛與銀河大兜蟲守護的雲端星際王國！',
+        mapBgClass: 'bg-indigo-300 roblox-studs',
+        stageBgClass: 'from-indigo-300 via-purple-200 to-sky-200',
+        groundBgClass: 'bg-indigo-500',
+        skyDecor: '⭐',
+        unlockHint: '統一第二大陸（12/12）解鎖',
+        islands: [
+          {
+            id: 0, name: '雲端鞘翅起飛坪', tribe: '飛天甲蟲航空隊', icon: '🪽', artType: 'rhino_beetle', color: 'bg-sky-300', cost: 0,
+            desc: '甲蟲展開透明後翅飛向白雲之上的天空冒險起點！', neighbors: [1, 3],
+            npcName: '雲端獨角仙機長', npcHat: '🪖', npcTorso: 'bg-sky-600', mascotIcon: '☁️', mascotName: '雲朵小獨角',
+            greeting: '「歡迎登上星際天空城！甲蟲飛行時會打開堅硬的鞘翅，展開裡面的透明後翅喔！」',
+            quizQ: '甲蟲飛行時，真正用來拍打翅膀飛起來的是哪一對翅膀？',
+            quizOptions: ['藏在硬殼底下的透明「後翅」！', '前面硬硬的鞘翅'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 1, name: '彩虹花金龜天空橋', tribe: '花金龜飛行團', icon: '🌈', artType: 'flower_chafer', color: 'bg-pink-300', cost: 140,
+            desc: '花金龜不用打開硬殼就能從側邊伸出翅膀飛行，特技滿分！', neighbors: [0, 2, 4],
+            npcName: '花金龜飛行員', npcHat: '🎀', npcTorso: 'bg-pink-500', mascotIcon: '🌸', mascotName: '彩虹小花金龜',
+            greeting: '「花金龜是飛行特技王，從側面縫隙就能展開翅膀飛翔！」',
+            quizQ: '地球上種類最多的動物是哪一類？',
+            quizOptions: ['甲蟲（超過 35 萬種，占所有昆蟲將近一半！）', '大象'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 2, name: '黃金聖甲蟲太陽殿', tribe: '純金聖甲蟲衛隊', icon: '☀️', artType: 'golden_scarab', color: 'bg-amber-300', cost: 160,
+            desc: '全身像純金打造一樣閃耀的黃金聖甲蟲浮空神殿！', neighbors: [1, 5],
+            npcName: '黃金聖甲蟲祭司', npcHat: '👑', npcTorso: 'bg-amber-600', mascotIcon: '✨', mascotName: '小聖甲蟲',
+            greeting: '「黃金聖甲蟲的外殼像鏡子一樣閃耀金光，就像你每次達標 300ml 的榮耀！」',
+            quizQ: '下列哪一個是讓身體保持水能量滿滿的好習慣？',
+            quizOptions: ['定時喝水、定時導尿，不憋尿也不忘記喝水', '整天都不喝水'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 3, name: '流星天牛樹液果園', tribe: '星際採礦甲蟲隊', icon: '☄️', artType: 'sap_oak_tree', color: 'bg-orange-300', cost: 150,
+            desc: '雲端星際果樹分泌出閃耀金光的樹液與果實，甲蟲最愛吃！', neighbors: [0, 4, 6],
+            npcName: '樹液果園園丁', npcHat: '⛑️', npcTorso: 'bg-orange-600', mascotIcon: '🌳', mascotName: '樹液小精靈',
+            greeting: '「甲蟲在野外最喜歡吸食橡樹與光蠟樹流出的香甜樹液來補充水分！」',
+            quizQ: '甲蟲在野外最喜歡吸食什麼天然食物來補充水分與能量？',
+            quizOptions: ['樹木流出的香甜樹液與熟透果實', '炸雞和薯條'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 4, name: '北斗七星瓢蟲天文台', tribe: '銀河觀測甲蟲站', icon: '🔭', artType: 'ladybug', color: 'bg-violet-300', cost: 180,
+            desc: '以星座命名的七星瓢蟲天文台，觀測宇宙中的水能量星球！', neighbors: [1, 3, 5, 7],
+            npcName: '星象瓢蟲博士', npcHat: '🎓', npcTorso: 'bg-violet-700', mascotIcon: '🔭', mascotName: '星星小瓢蟲',
+            greeting: '「從望遠鏡看出去，地球是一顆美麗的藍色水球，我們身體也有大約 70% 是水喔！」',
+            quizQ: '人類的身體裡大約有多少比例是由「水」組成的？',
+            quizOptions: ['大約 60% ～ 70%，所以每天都要喝水！', '只有 1%'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 5, name: '飛天巨顎大鍬飛船港', tribe: '雲海大鍬飛船隊', icon: '🛸', artType: 'stag_beetle', color: 'bg-cyan-300', cost: 200,
+            desc: '雄偉的大鍬形蟲飛船停靠在晚霞雲海港口，準備遠航！', neighbors: [2, 4, 8],
+            npcName: '大鍬飛船船長', npcHat: '🪖', npcTorso: 'bg-cyan-700', mascotIcon: '🚀', mascotName: '飛船小大鍬',
+            greeting: '「啟航前一定要檢查水能量槽！你今天已經喝了幾杯水了呢？」',
+            quizQ: '如果覺得白開水沒味道，哪一種做法最健康？',
+            quizOptions: ['分小口慢慢喝，或加一片新鮮檸檬片', '全部改喝含糖飲料'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 6, name: '閃電金龜能量果凍堡', tribe: '電光金龜騎士團', icon: '⚡', artType: 'beetle_jelly', color: 'bg-yellow-300', cost: 170,
+            desc: '滿滿高蛋白香蕉與黑糖甲蟲果凍補給站，補充衝刺能量！', neighbors: [3, 7, 9],
+            npcName: '果凍補給官', npcHat: '🎧', npcTorso: 'bg-amber-700', mascotIcon: '🍮', mascotName: '果凍小金龜',
+            greeting: '「飼養甲蟲時會給牠們吃專用甲蟲果凍補充水分與營養，而人類最棒的飲料就是白開水！」',
+            quizQ: '飼養獨角仙或鍬形蟲時，為什麼不能直接餵人類吃的布丁或果凍？',
+            quizOptions: ['人類零食糖分與添加物太高，要餵專用甲蟲果凍或水果！', '因為甲蟲不會用湯匙'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 7, name: '極光琉璃鍬形蟲冰島', tribe: '極光琉璃精靈族', icon: '🌌', artType: 'rainbow_stag', color: 'bg-teal-300', cost: 210,
+            desc: '像琉璃寶石一樣晶瑩剔透的高山琉璃鍬形蟲守護著極光冰島。', neighbors: [4, 6, 8, 10],
+            npcName: '極光琉璃長老', npcHat: '💎', npcTorso: 'bg-teal-700', mascotIcon: '❄️', mascotName: '琉璃小鍬',
+            greeting: '「高山琉璃鍬形蟲住在涼爽的高山森林裡，外殼像藍綠色寶石一樣美麗！」',
+            quizQ: '天氣涼涼的、沒有流汗的時候，還需要定時喝水嗎？',
+            quizOptions: ['需要！呼吸和身體運作每天都會消耗水分', '完全不用喝'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 8, name: '亞克提恩大兜火箭台', tribe: '太空大兜總署', icon: '🚀', artType: 'elephant_beetle', color: 'bg-rose-400', cost: 230,
+            desc: '裝甲厚實如太空火箭的亞克提恩大兜蟲發射基地！', neighbors: [5, 7, 11],
+            npcName: '火箭指揮官', npcHat: '⛑️', npcTorso: 'bg-rose-700', mascotIcon: '🛸', mascotName: '火箭小大兜',
+            greeting: '「亞克提恩大兜蟲是世界上體積最龐大的甲蟲之一，裝甲超級厚實！」',
+            quizQ: '每次導尿結束後，在遊戲裡紀錄尿量可以開啟多久的冒險時間？',
+            quizOptions: ['1 分鐘（60 秒）快樂冒險時間！', '10 小時'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 9, name: '月光銀白金龜神殿', tribe: '月影甲蟲守護團', icon: '🌙', artType: 'white_rhino', color: 'bg-indigo-300', cost: 190,
+            desc: '在柔和月光下閃耀銀白光芒的寧靜神殿。', neighbors: [6, 10],
+            npcName: '月光祭司', npcHat: '🌙', npcTorso: 'bg-indigo-700', mascotIcon: '🐇', mascotName: '月光小白兜',
+            greeting: '「睡前適度喝一小口水潤潤喉，白天則要平均喝足水份，這樣身體最健康！」',
+            quizQ: '如果今天已經統一了整座大陸，衣櫥裡的寶物會不會消失？',
+            quizOptions: ['永遠保留不會消失，隨時都能自由換裝！', '會全部不見'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 10, name: '銀河機甲獨角仙要塞', tribe: '星際機甲巡邏隊', icon: '🤖', artType: 'rhino_beetle', color: 'bg-purple-400', cost: 240,
+            desc: '結合高科技方塊裝甲的銀河獨角仙太空站！', neighbors: [7, 9, 11],
+            npcName: '機甲獨角仙隊長', npcHat: '🪖', npcTorso: 'bg-purple-800', mascotIcon: '🤖', mascotName: '迷你機甲蟲',
+            greeting: '「機甲偵測完畢！你已經一路闖到星際天空城了，離全宇宙統一只差最後一步！」',
+            quizQ: '多喝水對身體有什麼超棒的好處？',
+            quizOptions: ['幫助新陳代謝、讓尿液順暢排出、精神更好！', '會讓頭髮變成綠色'],
+            quizCorrectIdx: 0
+          },
+          {
+            id: 11, name: '宇宙赫克力士黃金王宮', tribe: '宇宙甲蟲皇家議會', icon: '🪐', artType: 'hercules_beetle', color: 'bg-amber-400', cost: 280,
+            desc: '全宇宙最輝煌的終極甲蟲王宮！', neighbors: [8, 10],
+            npcName: '宇宙甲蟲大國王', npcHat: '👑', npcTorso: 'bg-amber-600', mascotIcon: '🪐', mascotName: '黃金小星兜',
+            greeting: '「向你致敬，傳說中的水能量甲蟲王者！統一這座王宮就能獲得『甲蟲王者大師』榮耀星章！」',
+            quizQ: '完成全部 36 座甲蟲領地後，你是誰？',
+            quizOptions: ['最自律、最勇敢的水能量甲蟲王者大師！', '不愛喝水的小懶蟲'],
+            quizCorrectIdx: 0
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'aquablox_adventure_save_v3';
+    const LEGACY_STORAGE_KEY_V2 = 'aquablox_adventure_save_v2';
+
+    /* --------------------------------------------------------------------------
+       1.5 專屬方塊風「甲蟲與甲蟲生態食物」SVG 圖案生成器
+       -------------------------------------------------------------------------- */
+    function getBeetleTerritorySvg(artType, sizeClass = 'w-11 h-11 sm:w-12 sm:h-12') {
+      const baseProps = `viewBox="0 0 64 64" class="${sizeClass} mx-auto drop-shadow-[0_2px_0_rgba(15,23,42,0.45)]"`;
+      switch (artType) {
+        case 'rhino_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 30 L10 24 M18 38 L9 38 M18 46 L11 53 M46 30 L54 24 M46 38 L55 38 M46 46 L53 53"/>
+              <rect x="18" y="28" width="28" height="26" rx="8" fill="#92400e"/>
+              <line x1="32" y1="28" x2="32" y2="54"/>
+              <rect x="21" y="19" width="22" height="11" rx="4" fill="#78350f"/>
+              <path d="M32 20 L32 8 L25 4 M32 8 L39 4" fill="none" stroke-width="4"/>
+              <circle cx="25" cy="23" r="2" fill="#facc15" stroke="none"/>
+              <circle cx="39" cy="23" r="2" fill="#facc15" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'stag_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 32 L10 26 M18 40 L9 40 M18 48 L11 54 M46 32 L54 26 M46 40 L55 40 M46 48 L53 54"/>
+              <rect x="18" y="30" width="28" height="25" rx="7" fill="#1e293b"/>
+              <line x1="32" y1="30" x2="32" y2="55" stroke="#475569"/>
+              <rect x="20" y="20" width="24" height="11" rx="3" fill="#334155"/>
+              <path d="M23 20 Q18 9 27 5 L28 11 L24 13 L27 16" fill="#0f172a"/>
+              <path d="M41 20 Q46 9 37 5 L36 11 L40 13 L37 16" fill="#0f172a"/>
+            </g>
+          </svg>`;
+
+        case 'ladybug':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <path d="M16 30 L9 25 M16 39 L8 39 M16 48 L10 54 M48 30 L55 25 M48 39 L56 39 M48 48 L54 54"/>
+              <path d="M24 20 L19 13 M40 20 L45 13"/>
+              <rect x="22" y="16" width="20" height="10" rx="5" fill="#1e293b"/>
+              <circle cx="26" cy="19" r="2" fill="#fff" stroke="none"/>
+              <circle cx="38" cy="19" r="2" fill="#fff" stroke="none"/>
+              <rect x="16" y="23" width="32" height="31" rx="14" fill="#ef4444"/>
+              <line x1="32" y1="23" x2="32" y2="54"/>
+              <circle cx="32" cy="29" r="2.6" fill="#0f172a" stroke="none"/>
+              <circle cx="23" cy="34" r="2.5" fill="#0f172a" stroke="none"/>
+              <circle cx="41" cy="34" r="2.5" fill="#0f172a" stroke="none"/>
+              <circle cx="24" cy="45" r="2.5" fill="#0f172a" stroke="none"/>
+              <circle cx="40" cy="45" r="2.5" fill="#0f172a" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'jewel_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <path d="M20 28 L12 22 M20 38 L11 38 M20 48 L13 54 M44 28 L52 22 M44 38 L53 38 M44 48 L51 54"/>
+              <rect x="23" y="14" width="18" height="10" rx="4" fill="#059669"/>
+              <polygon points="20,23 44,23 41,54 32,58 23,54" fill="#06b6d4"/>
+              <line x1="32" y1="23" x2="32" y2="58"/>
+              <polygon points="24,27 30,27 29,48 25,48" fill="#a5f3fc" stroke="none" opacity="0.75"/>
+            </g>
+          </svg>`;
+
+        case 'hercules_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 33 L10 27 M18 42 L9 42 M18 50 L11 56 M46 33 L54 27 M46 42 L55 42 M46 50 L53 56"/>
+              <rect x="18" y="31" width="28" height="25" rx="7" fill="#eab308"/>
+              <circle cx="24" cy="38" r="2" fill="#0f172a" stroke="none"/>
+              <circle cx="40" cy="44" r="2" fill="#0f172a" stroke="none"/>
+              <line x1="32" y1="31" x2="32" y2="56"/>
+              <rect x="21" y="21" width="22" height="11" rx="4" fill="#1e293b"/>
+              <path d="M32 22 L32 3" stroke="#facc15" stroke-width="5"/>
+              <path d="M32 22 L32 3" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+            </g>
+          </svg>`;
+
+        case 'longhorn_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M26 17 Q10 6 7 24" fill="none" stroke="#38bdf8" stroke-width="3"/>
+              <path d="M38 17 Q54 6 57 24" fill="none" stroke="#38bdf8" stroke-width="3"/>
+              <path d="M21 31 L13 26 M21 40 L12 40 M21 49 L14 55 M43 31 L51 26 M43 40 L52 40 M43 49 L50 55"/>
+              <rect x="23" y="16" width="18" height="10" rx="4" fill="#1e293b"/>
+              <rect x="21" y="25" width="22" height="30" rx="8" fill="#0f172a"/>
+              <circle cx="26" cy="32" r="2" fill="#fff" stroke="none"/>
+              <circle cx="38" cy="35" r="2" fill="#fff" stroke="none"/>
+              <circle cx="26" cy="45" r="2" fill="#fff" stroke="none"/>
+              <circle cx="38" cy="48" r="2" fill="#fff" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'diving_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 30 L11 24 M46 30 L53 24"/>
+              <path d="M18 45 L7 52 L11 56 M46 45 L57 52 L53 56" fill="none" stroke="#0284c7" stroke-width="4"/>
+              <ellipse cx="32" cy="36" rx="15" ry="20" fill="#1e3a8a"/>
+              <ellipse cx="32" cy="36" rx="12" ry="17" fill="none" stroke="#38bdf8" stroke-width="2"/>
+              <line x1="32" y1="24" x2="32" y2="55" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="26" cy="21" r="2" fill="#facc15" stroke="none"/>
+              <circle cx="38" cy="21" r="2" fill="#facc15" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'rainbow_stag':
+          return `<svg ${baseProps}>
+            <defs>
+              <linearGradient id="rbGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f43f5e"/>
+                <stop offset="35%" stop-color="#facc15"/>
+                <stop offset="70%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#6366f1"/>
+              </linearGradient>
+            </defs>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 32 L10 26 M18 40 L9 40 M18 48 L11 54 M46 32 L54 26 M46 40 L55 40 M46 48 L53 54"/>
+              <rect x="18" y="30" width="28" height="25" rx="8" fill="url(#rbGrad)"/>
+              <line x1="32" y1="30" x2="32" y2="55"/>
+              <rect x="21" y="20" width="22" height="11" rx="4" fill="#10b981"/>
+              <path d="M24 20 Q20 10 28 6 M40 20 Q44 10 36 6" fill="none" stroke="#f59e0b" stroke-width="4"/>
+            </g>
+          </svg>`;
+
+        case 'caucasus_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 32 L10 26 M18 41 L9 41 M18 49 L11 55 M46 32 L54 26 M46 41 L55 41 M46 49 L53 55"/>
+              <rect x="18" y="30" width="28" height="25" rx="7" fill="#14532d"/>
+              <line x1="32" y1="30" x2="32" y2="55"/>
+              <rect x="21" y="20" width="22" height="11" rx="4" fill="#166534"/>
+              <path d="M23 22 Q16 12 22 5" fill="none" stroke-width="3.5"/>
+              <path d="M41 22 Q48 12 42 5" fill="none" stroke-width="3.5"/>
+              <path d="M32 20 L32 6" fill="none" stroke-width="3.5"/>
+            </g>
+          </svg>`;
+
+        case 'firefly_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <path d="M21 28 L13 23 M21 37 L12 37 M43 28 L51 23 M43 37 L52 37"/>
+              <path d="M26 16 L20 9 M38 16 L44 9"/>
+              <rect x="23" y="15" width="18" height="10" rx="4" fill="#ef4444"/>
+              <rect x="21" y="24" width="22" height="18" rx="6" fill="#1e293b"/>
+              <rect x="22" y="40" width="20" height="14" rx="7" fill="#bef264"/>
+              <circle cx="32" cy="47" r="4" fill="#fef08a" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'golden_stag':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 32 L10 26 M18 40 L9 40 M18 48 L11 54 M46 32 L54 26 M46 40 L55 40 M46 48 L53 54"/>
+              <rect x="18" y="30" width="28" height="25" rx="7" fill="#facc15"/>
+              <line x1="32" y1="30" x2="32" y2="55"/>
+              <rect x="21" y="20" width="22" height="11" rx="3" fill="#0f172a"/>
+              <path d="M24 20 Q18 9 28 5 M40 20 Q46 9 36 5" fill="none" stroke-width="4"/>
+            </g>
+          </svg>`;
+
+        case 'neptune_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 33 L10 27 M18 42 L9 42 M18 50 L11 56 M46 33 L54 27 M46 42 L55 42 M46 50 L53 56"/>
+              <rect x="18" y="31" width="28" height="25" rx="7" fill="#0369a1"/>
+              <line x1="32" y1="31" x2="32" y2="56"/>
+              <rect x="21" y="21" width="22" height="11" rx="4" fill="#0f172a"/>
+              <path d="M32 22 L32 3" stroke="#38bdf8" stroke-width="5"/>
+              <path d="M26 14 L38 14" stroke="#38bdf8" stroke-width="3.5"/>
+            </g>
+          </svg>`;
+
+        case 'tiger_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M21 28 L10 20 M21 38 L9 38 M21 48 L11 57 M43 28 L54 20 M43 38 L55 38 M43 48 L53 57"/>
+              <rect x="22" y="15" width="20" height="10" rx="5" fill="#10b981"/>
+              <circle cx="24" cy="18" r="3" fill="#facc15"/>
+              <circle cx="40" cy="18" r="3" fill="#facc15"/>
+              <rect x="21" y="25" width="22" height="29" rx="9" fill="#059669"/>
+              <path d="M24 33 L29 36 M40 33 L35 36 M24 44 L29 47 M40 44 L35 47" stroke="#fef08a" stroke-width="2.5"/>
+            </g>
+          </svg>`;
+
+        case 'white_rhino':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 31 L10 25 M18 40 L9 40 M18 48 L11 54 M46 31 L54 25 M46 40 L55 40 M46 48 L53 54"/>
+              <rect x="18" y="29" width="28" height="25" rx="8" fill="#f8fafc"/>
+              <line x1="32" y1="29" x2="32" y2="54" stroke="#94a3b8"/>
+              <rect x="21" y="19" width="22" height="11" rx="4" fill="#cbd5e1"/>
+              <path d="M32 19 L32 8 L27 5 M32 8 L37 5" fill="none" stroke-width="3.5"/>
+            </g>
+          </svg>`;
+
+        case 'flower_chafer':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <path d="M19 30 L11 25 M19 39 L10 39 M19 48 L12 54 M45 30 L53 25 M45 39 L54 39 M45 48 L52 54"/>
+              <rect x="23" y="16" width="18" height="9" rx="4" fill="#f59e0b"/>
+              <polygon points="18,25 46,25 42,54 22,54" fill="#ec4899"/>
+              <polygon points="26,25 38,25 32,37" fill="#facc15"/>
+              <line x1="32" y1="37" x2="32" y2="54"/>
+            </g>
+          </svg>`;
+
+        case 'elephant_beetle':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M15 32 L8 27 M15 41 L7 41 M15 50 L9 56 M49 32 L56 27 M49 41 L57 41 M49 50 L55 56"/>
+              <rect x="15" y="29" width="34" height="26" rx="8" fill="#b45309"/>
+              <line x1="32" y1="29" x2="32" y2="55"/>
+              <rect x="19" y="19" width="26" height="11" rx="4" fill="#92400e"/>
+              <path d="M32 19 L32 7" fill="none" stroke-width="4.5"/>
+            </g>
+          </svg>`;
+
+        case 'golden_scarab':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <path d="M18 30 L10 24 M18 39 L9 39 M18 48 L11 54 M46 30 L54 24 M46 39 L55 39 M46 48 L53 54"/>
+              <rect x="22" y="15" width="20" height="10" rx="5" fill="#f59e0b"/>
+              <rect x="17" y="24" width="30" height="30" rx="12" fill="#facc15"/>
+              <line x1="32" y1="24" x2="32" y2="54"/>
+              <path d="M23 29 L28 29 L26 46 L23 46 Z" fill="#fef9c3" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'sap_oak_tree':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <rect x="25" y="28" width="14" height="28" rx="2" fill="#92400e"/>
+              <rect x="12" y="12" width="40" height="22" rx="6" fill="#22c55e"/>
+              <rect x="18" y="6" width="28" height="12" rx="5" fill="#4ade80"/>
+              <path d="M32 34 C32 34 37 41 37 44 A5 5 0 0 1 27 44 C27 41 32 34 32 34 Z" fill="#facc15"/>
+            </g>
+          </svg>`;
+
+        case 'beetle_jelly':
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <polygon points="16,24 48,24 43,54 21,54" fill="#fde047"/>
+              <rect x="12" y="19" width="40" height="6" rx="3" fill="#f8fafc"/>
+              <path d="M22 33 L42 33" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="43" r="4" fill="#fb923c" stroke="none"/>
+            </g>
+          </svg>`;
+
+        case 'rotten_log':
+        default:
+          return `<svg ${baseProps}>
+            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+              <rect x="10" y="28" width="44" height="22" rx="6" fill="#78350f"/>
+              <ellipse cx="48" cy="39" rx="6" ry="11" fill="#d97706"/>
+              <circle cx="48" cy="39" r="2.5" fill="#78350f" stroke="none"/>
+              <path d="M18 28 L18 21 L24 24 L24 28 Z" fill="#22c55e"/>
+              <circle cx="33" cy="24" r="4" fill="#f43f5e"/>
+            </g>
+          </svg>`;
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       2. 遊戲核心狀態 (State) - 永久保存衣櫥與三座大陸進度
+       -------------------------------------------------------------------------- */
+    let gameState = {
+      coins: 120,
+      giftTokens: 1,
+      activeContinent: 0,
+      unlockedContinents: [0],
+      continentProgress: {
+        0: { 0: 'conquered' },
+        1: { 0: 'conquered' },
+        2: { 0: 'conquered' }
+      },
+      treasureCounts: { captain_hat: 1 },
+      equippedSlots: {
+        head: 'captain_hat',
+        weapon: null,
+        shield: null,
+        back: null
+      },
+      avatarSkin: 'classic',
+      selectedTileId: 0,
+      records: [],
+      masterStars: 0,
+      soundEnabled: true
+    };
+
+    let vaultCategory = 'all';
+    // 1 分鐘倒數計時器狀態（每次最多 60 秒，必須先紀錄導尿量獲得冒險資格）
+    let adventureTimeLeft = 60;
+    let isAdventureActive = false;
+    let hasAdventureTicket = false;
+    let timerInterval = null;
+    let sessionActionsCount = 0;
+
+    // 寶箱暫存與島嶼即時互動狀態
+    let pendingChestReward = null;
+    let activeExploreTileId = null;
+    let sessionCrystalProgress = {};
+    let sessionQuizSolved = {};
+    let sessionPatrolClaimed = {};
+
+    /* --------------------------------------------------------------------------
+       3. Web Audio API 方塊遊戲合成音效引擎
+       -------------------------------------------------------------------------- */
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!gameState.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'mine') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(987.77, now);
+          osc.frequency.setValueAtTime(1318.51, now + 0.07);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'chest') {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.08);
+            g.gain.setValueAtTime(0.14, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + 0.26);
+          });
+        } else if (type === 'conquer') {
+          const notes = [392.0, 523.25, 659.25, 783.99];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'square';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.07);
+            g.gain.setValueAtTime(0.08, now + idx * 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.2);
+            o.start(now + idx * 0.07);
+            o.stop(now + idx * 0.07 + 0.21);
+          });
+        } else if (type === 'tick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === 'timeout') {
+          const notes = [659.25, 587.33, 523.25, 392.0];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.14);
+            g.gain.setValueAtTime(0.12, now + idx * 0.14);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.3);
+            o.start(now + idx * 0.14);
+            o.stop(now + idx * 0.14 + 0.32);
+          });
+        }
+      } catch (err) {
+        console.warn('Audio playback skipped:', err);
+      }
+    }
+
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      document.getElementById('btn-sound-toggle').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      saveGameState();
+      if (gameState.soundEnabled) playSound('click');
+    }
+
+    /* --------------------------------------------------------------------------
+       4. 存檔與讀檔 (LocalStorage 永久保留寶物庫與三座大陸進度)
+       -------------------------------------------------------------------------- */
+    function loadGameState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          gameState = {
+            ...gameState,
+            ...parsed,
+            continentProgress: {
+              0: { 0: 'conquered', ...(parsed.continentProgress?.[0] || {}) },
+              1: { 0: 'conquered', ...(parsed.continentProgress?.[1] || {}) },
+              2: { 0: 'conquered', ...(parsed.continentProgress?.[2] || {}) }
+            },
+            treasureCounts: { captain_hat: 1, ...(parsed.treasureCounts || {}) },
+            equippedSlots: {
+              head: null,
+              weapon: null,
+              shield: null,
+              back: null,
+              ...(parsed.equippedSlots || {})
+            }
+          };
+          return;
+        }
+
+        // 若有舊版存檔，無痛升級遷移
+        const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY_V2);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          gameState.coins = typeof legacy.coins === 'number' ? legacy.coins : 120;
+          gameState.giftTokens = typeof legacy.giftTokens === 'number' ? legacy.giftTokens : 1;
+          gameState.treasureCounts = { captain_hat: 1, ...(legacy.treasureCounts || {}) };
+          gameState.equippedSlots = { ...gameState.equippedSlots, ...(legacy.equippedSlots || {}) };
+          gameState.avatarSkin = legacy.avatarSkin || 'classic';
+          gameState.records = Array.isArray(legacy.records) ? legacy.records : [];
+          if (legacy.territories && typeof legacy.territories === 'object') {
+            gameState.continentProgress[0] = { 0: 'conquered', ...legacy.territories };
+          }
+          saveGameState();
+        }
+      } catch (e) {
+        console.warn('無法讀取存檔，使用預設狀態', e);
+      }
+    }
+
+    function saveGameState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        console.warn('存檔失敗', e);
+      }
+    }
+
+    function getCurrentContinent() {
+      return CONTINENTS_DATA[gameState.activeContinent] || CONTINENTS_DATA[0];
+    }
+
+    function getCurrentTerritories() {
+      const idx = gameState.activeContinent;
+      if (!gameState.continentProgress[idx]) {
+        gameState.continentProgress[idx] = { 0: 'conquered' };
+      }
+      return gameState.continentProgress[idx];
+    }
+
+    /* --------------------------------------------------------------------------
+       5. 嚴格 1 分鐘（60 秒）冒險計時器核心邏輯
+       -------------------------------------------------------------------------- */
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timer-display');
+      const statusText = document.getElementById('timer-status-text');
+      const container = document.getElementById('timer-container');
+      const progressBar = document.getElementById('timer-progress-bar');
+      const lockOverlay = document.getElementById('map-lock-overlay');
+      const btnStartMain = document.getElementById('btn-start-adventure');
+      const btnOverlayStart = document.getElementById('btn-overlay-start');
+      const lockTitle = document.getElementById('lock-overlay-title');
+      const lockDesc = document.getElementById('lock-overlay-desc');
+
+      display.textContent = formatSeconds(adventureTimeLeft);
+      const pct = Math.max(0, Math.min(100, (adventureTimeLeft / 60) * 100));
+      progressBar.style.width = `${pct}%`;
+
+      if (isAdventureActive) {
+        lockOverlay.classList.add('hidden');
+        if (btnStartMain) {
+          btnStartMain.disabled = true;
+          btnStartMain.className = 'block-btn w-full bg-emerald-600 text-white py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-1.5';
+          btnStartMain.innerHTML = '<span>⏳</span> 1 分鐘冒險進行中...';
+        }
+        statusText.textContent = '冒險進行中';
+        if (adventureTimeLeft <= 10) {
+          display.className = 'font-num text-2xl sm:text-3xl font-bold tracking-wider text-rose-400 animate-pulse';
+          statusText.className = 'text-xs font-bold px-2 py-0.5 rounded bg-rose-500 text-white';
+          container.classList.remove('border-amber-400', 'border-emerald-400');
+          container.classList.add('border-rose-500');
+          progressBar.className = 'h-full bg-rose-500 transition-all duration-300';
+        } else {
+          display.className = 'font-num text-2xl sm:text-3xl font-bold tracking-wider text-emerald-300';
+          statusText.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950';
+          container.classList.remove('border-amber-400', 'border-rose-500');
+          container.classList.add('border-emerald-400');
+          progressBar.className = 'h-full bg-emerald-400 transition-all duration-300';
+        }
+      } else if (hasAdventureTicket) {
+        lockOverlay.classList.remove('hidden');
+        lockTitle.textContent = '已獲得 1 分鐘冒險資格！';
+        lockDesc.textContent = '你已經完成本次導尿紀錄囉！點擊下方按鈕立即啟動 60 秒甲蟲大陸冒險！';
+        if (btnStartMain) {
+          btnStartMain.disabled = false;
+          btnStartMain.className = 'block-btn w-full bg-emerald-500 text-white py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-1.5';
+          btnStartMain.innerHTML = '<span>🚀</span> 開始 1 分鐘冒險（已解鎖）';
+        }
+        if (btnOverlayStart) {
+          btnOverlayStart.disabled = false;
+          btnOverlayStart.className = 'block-btn bg-emerald-400 text-slate-900 px-5 py-2.5 rounded-2xl font-black text-sm';
+          btnOverlayStart.textContent = '🚀 啟動 1 分鐘冒險！';
+        }
+        display.className = 'font-num text-2xl sm:text-3xl font-bold tracking-wider text-amber-300';
+        statusText.textContent = '可開始冒險';
+        statusText.className = 'text-xs font-bold px-2 py-0.5 rounded bg-amber-400 text-slate-950';
+        container.classList.remove('border-emerald-400', 'border-rose-500');
+        container.classList.add('border-amber-400');
+        progressBar.className = 'h-full bg-amber-400 transition-all duration-300';
+      } else {
+        lockOverlay.classList.remove('hidden');
+        lockTitle.textContent = '請先紀錄本次導尿量';
+        lockDesc.textContent = '完成導尿後，在左側輸入尿量並按下「✅ 紀錄領獎」，就能解鎖 1 分鐘冒險時間！';
+        if (btnStartMain) {
+          btnStartMain.disabled = true;
+          btnStartMain.className = 'block-btn w-full bg-slate-300 text-slate-500 py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-1.5';
+          btnStartMain.innerHTML = '<span>🔒</span> 請先輸入並紀錄導尿量';
+        }
+        if (btnOverlayStart) {
+          btnOverlayStart.disabled = true;
+          btnOverlayStart.className = 'block-btn bg-slate-400 text-slate-800 px-5 py-2.5 rounded-2xl font-black text-sm';
+          btnOverlayStart.textContent = '💧 需先完成導尿紀錄';
+        }
+        display.className = 'font-num text-2xl sm:text-3xl font-bold tracking-wider text-slate-400';
+        statusText.textContent = '鎖定預覽中';
+        statusText.className = 'text-xs font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-300';
+        container.classList.remove('border-emerald-400', 'border-rose-500');
+        container.classList.add('border-amber-400');
+        progressBar.className = 'h-full bg-slate-500 transition-all duration-300';
+      }
+    }
+
+    function startOneMinuteAdventure() {
+      initAudio();
+      if (!hasAdventureTicket && !isAdventureActive) {
+        playSound('click');
+        showToast('💧 請先在左側輸入並紀錄導尿量，才能開啟 1 分鐘冒險喔！');
+        document.getElementById('urine-input').focus();
+        return;
+      }
+
+      playSound('conquer');
+
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+
+      hasAdventureTicket = false;
+      adventureTimeLeft = 60;
+      isAdventureActive = true;
+      sessionActionsCount = 0;
+      sessionCrystalProgress = {};
+      sessionQuizSolved = {};
+      sessionPatrolClaimed = {};
+
+      updateTimerUI();
+      renderMap();
+      showToast('🚀 1 分鐘冒險啟動！點擊甲蟲領地去探索與結盟吧！');
+
+      timerInterval = setInterval(() => {
+        adventureTimeLeft -= 1;
+
+        if (adventureTimeLeft <= 10 && adventureTimeLeft > 0) {
+          playSound('tick');
+        }
+
+        if (adventureTimeLeft <= 0) {
+          adventureTimeLeft = 0;
+          endOneMinuteAdventure();
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function endOneMinuteAdventure() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isAdventureActive = false;
+      adventureTimeLeft = 60;
+      updateTimerUI();
+
+      // 時間到自動關閉島嶼視窗與寶箱視窗並存檔
+      closeIslandModal(true);
+      document.getElementById('reward-modal').classList.add('hidden');
+      document.getElementById('reward-modal').classList.remove('flex');
+
+      saveGameState();
+      playSound('timeout');
+
+      document.getElementById('session-actions-count').textContent = sessionActionsCount;
+      const timeoutModal = document.getElementById('timeout-modal');
+      timeoutModal.classList.remove('hidden');
+      timeoutModal.classList.add('flex');
+    }
+
+    function closeTimeoutModal() {
+      playSound('click');
+      const timeoutModal = document.getElementById('timeout-modal');
+      timeoutModal.classList.add('hidden');
+      timeoutModal.classList.remove('flex');
+    }
+
+    /* --------------------------------------------------------------------------
+       6. 導尿量紀錄與 300ml 傳說甲蟲寶箱系統
+       -------------------------------------------------------------------------- */
+    function setQuickVolume(val) {
+      initAudio();
+      playSound('click');
+      document.getElementById('urine-input').value = val;
+    }
+
+    function submitCatheterRecord() {
+      initAudio();
+      const input = document.getElementById('urine-input');
+      const volume = parseInt(input.value, 10);
+
+      if (isNaN(volume) || volume <= 0 || volume > 1500) {
+        showToast('💧 請輸入有效的導尿量數字（例如 250 或 300）喔！');
+        input.focus();
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const reachedGoal = volume >= 300;
+      const earnedCoins = reachedGoal ? 150 : 60;
+
+      gameState.coins += earnedCoins;
+      if (reachedGoal) {
+        gameState.giftTokens += 1;
+      }
+
+      gameState.records.unshift({
+        id: Date.now(),
+        time: timeStr,
+        volume,
+        reachedGoal
+      });
+      if (gameState.records.length > 30) {
+        gameState.records.pop();
+      }
+
+      input.value = '';
+      hasAdventureTicket = true;
+      saveGameState();
+      updateTimerUI();
+      renderAll();
+
+      openRewardModal(volume, reachedGoal, earnedCoins);
+    }
+
+    function openRewardModal(volume, reachedGoal, earnedCoins) {
+      const modal = document.getElementById('reward-modal');
+      const badge = document.getElementById('reward-badge');
+      const title = document.getElementById('reward-title');
+      const message = document.getElementById('reward-message');
+      const chestArea = document.getElementById('chest-interactive-area');
+      const btnOpenChest = document.getElementById('btn-open-chest');
+      const chestResult = document.getElementById('chest-opened-result');
+      const giftBadge = document.getElementById('won-gift-box-badge');
+
+      document.getElementById('won-coins-amount').textContent = `+${earnedCoins}`;
+
+      if (reachedGoal) {
+        playSound('chest');
+        triggerConfetti();
+        badge.textContent = `🌟 導尿 ${volume} ml 達標 300ml！`;
+        badge.className = 'inline-block bg-amber-300 border-2 border-slate-900 text-slate-900 font-black text-xs px-3 py-1 rounded-full mb-2';
+        title.textContent = '太厲害了！解鎖傳說甲蟲寶箱！';
+        message.textContent = '你的水能量超級充足！點擊下方發光的方塊寶箱領取永久裝扮吧！';
+        chestArea.classList.remove('hidden');
+        btnOpenChest.classList.remove('hidden');
+        chestResult.classList.add('hidden');
+        giftBadge.classList.remove('hidden');
+
+        // 優先從尚未解鎖的永久寶物中抽取
+        const unowned = TREASURE_CATALOG.filter(t => (gameState.treasureCounts[t.id] || 0) === 0);
+        const pool = unowned.length > 0 ? unowned : TREASURE_CATALOG;
+        pendingChestReward = pool[Math.floor(Math.random() * pool.length)];
+      } else {
+        playSound('coin');
+        badge.textContent = `💧 完成導尿 ${volume} ml！`;
+        badge.className = 'inline-block bg-sky-200 border-2 border-slate-900 text-slate-900 font-black text-xs px-3 py-1 rounded-full mb-2';
+        title.textContent = '很棒喔！已經完成導尿了！';
+        message.textContent = `這次有 ${volume} ml，再多喝一點水，下次衝破 300ml 就能開啟傳說甲蟲寶箱與結盟禮盒喔！`;
+        chestArea.classList.add('hidden');
+        giftBadge.classList.add('hidden');
+        pendingChestReward = null;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openTreasureChest() {
+      if (!pendingChestReward) return;
+      initAudio();
+      playSound('chest');
+      triggerConfetti();
+
+      const item = pendingChestReward;
+      const prevCount = gameState.treasureCounts[item.id] || 0;
+      gameState.treasureCounts[item.id] = prevCount + 1;
+      gameState.equippedSlots[item.slot] = item.id;
+
+      document.getElementById('btn-open-chest').classList.add('hidden');
+      const resultBox = document.getElementById('chest-opened-result');
+      resultBox.classList.remove('hidden');
+
+      document.getElementById('won-treasure-status-tag').textContent =
+        prevCount === 0 ? '✨ 解鎖全新永久裝扮！' : `🎉 再次獲得！收藏數累積至 x${prevCount + 1}`;
+      document.getElementById('won-treasure-icon').textContent = item.icon;
+      document.getElementById('won-treasure-name').textContent = item.name;
+      document.getElementById('won-treasure-rarity').textContent = `【${item.rarity}・${item.slotLabel}】已自動穿戴並存入永久衣櫥`;
+
+      pendingChestReward = null;
+      saveGameState();
+      renderAll();
+    }
+
+    function closeRewardModalAndStart() {
+      if (pendingChestReward) {
+        openTreasureChest();
+      }
+      const modal = document.getElementById('reward-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      startOneMinuteAdventure();
+    }
+
+    /* --------------------------------------------------------------------------
+       7. 三大方塊大陸切換、地圖網格與 2.5D 島嶼互動場景
+       -------------------------------------------------------------------------- */
+    function isTileAdjacentToOwned(tileId) {
+      const continent = getCurrentContinent();
+      const territories = getCurrentTerritories();
+      const tile = continent.islands[tileId];
+      if (!tile) return false;
+      return tile.neighbors.some(nId => Boolean(territories[nId]));
+    }
+
+    function selectContinent(idx) {
+      initAudio();
+      if (!gameState.unlockedContinents.includes(idx)) {
+        const target = CONTINENTS_DATA[idx];
+        playSound('click');
+        showToast(`🔒 ${target.name} 尚未解鎖（${target.unlockHint}）！`);
+        return;
+      }
+      playSound('click');
+      gameState.activeContinent = idx;
+      gameState.selectedTileId = 0;
+      saveGameState();
+      renderMap();
+    }
+
+    function selectTerritory(tileId) {
+      if (!isAdventureActive) {
+        showToast('🔒 請先按下「開始 1 分鐘冒險」才能探索甲蟲領地喔！');
+        return;
+      }
+      initAudio();
+      playSound('click');
+      gameState.selectedTileId = tileId;
+      renderMap();
+      openIslandModal(tileId);
+    }
+
+    function openIslandModal(tileId) {
+      const continent = getCurrentContinent();
+      const tile = continent.islands[tileId];
+      if (!tile) return;
+
+      activeExploreTileId = tileId;
+      const territories = getCurrentTerritories();
+      const status = territories[tileId];
+      const adjacent = isTileAdjacentToOwned(tileId);
+
+      // 頂部標題與狀態膠囊
+      const header = document.getElementById('island-modal-header');
+      header.className = `${tile.color} roblox-studs border-b-4 border-slate-900 px-4 py-3 flex items-center justify-between gap-2`;
+      document.getElementById('island-header-icon').innerHTML = getBeetleTerritorySvg(tile.artType, 'w-9 h-9');
+      document.getElementById('island-header-title').textContent = tile.name;
+      document.getElementById('island-header-desc').textContent = tile.desc;
+
+      const pill = document.getElementById('island-status-pill');
+      if (status === 'conquered') {
+        pill.textContent = '🚩 已佔領王國領地';
+        pill.className = 'text-xs font-black px-2.5 py-0.5 rounded-lg bg-sky-700 text-white';
+      } else if (status === 'allied') {
+        pill.textContent = '🤝 友好結盟夥伴';
+        pill.className = 'text-xs font-black px-2.5 py-0.5 rounded-lg bg-amber-300 text-slate-950 border border-slate-900';
+      } else if (adjacent) {
+        pill.textContent = '⚡ 可佔領或結盟！';
+        pill.className = 'text-xs font-black px-2.5 py-0.5 rounded-lg bg-emerald-400 text-slate-950 border border-slate-900';
+      } else {
+        pill.textContent = '🌫️ 遠方未知領地';
+        pill.className = 'text-xs font-black px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-200';
+      }
+
+      // 舞台背景與裝飾
+      const stageBg = document.getElementById('island-stage-bg');
+      stageBg.className = `relative rounded-3xl border-3 border-slate-900 bg-gradient-to-b ${continent.stageBgClass} p-4 min-h-[235px] sm:min-h-[255px] flex flex-col justify-between overflow-hidden`;
+      document.getElementById('island-ground-strip').className = `absolute bottom-0 inset-x-0 h-5 ${continent.groundBgClass} roblox-studs border-t-3 border-slate-900`;
+      document.getElementById('island-tribe-label').textContent = tile.tribe;
+      document.getElementById('island-mascot-emoji').textContent = tile.mascotIcon;
+      document.getElementById('island-mascot-name').textContent = tile.mascotName;
+
+      // 守護者對話與 NPC 外觀
+      document.getElementById('island-npc-title').textContent = `🧙 ${tile.npcName} 說：`;
+      document.getElementById('island-npc-speech').textContent = tile.greeting;
+      document.getElementById('stage-npc-hat').textContent = tile.npcHat;
+      document.getElementById('stage-npc-torso').className = `w-11 h-9 ${tile.npcTorso} border-3 border-slate-900 rounded-sm flex items-center justify-center text-white text-xs font-black`;
+      document.getElementById('stage-npc-name').textContent = tile.npcName;
+
+      // 同步舞台上的玩家角色外觀
+      syncStageHeroAppearance();
+
+      // 渲染中央水能量水晶礦
+      renderStageCrystal(tileId);
+
+      // 渲染快問快答
+      renderStageQuiz(tile);
+
+      // 渲染佔領／結盟或巡邏紅利按鈕
+      renderIslandDecisionArea(tile, status, adjacent);
+
+      const modal = document.getElementById('island-explore-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeIslandModal(silent = false) {
+      if (!silent) playSound('click');
+      activeExploreTileId = null;
+      const modal = document.getElementById('island-explore-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function syncStageHeroAppearance() {
+      const skin = AVATAR_SKINS.find(s => s.id === gameState.avatarSkin) || AVATAR_SKINS[0];
+      document.getElementById('stage-hero-head').className = `w-11 h-9 ${skin.head} border-3 border-slate-900 rounded-lg flex flex-col items-center justify-center z-10`;
+      document.getElementById('stage-hero-larm').className = `w-3 h-8 ${skin.head} border-2 border-slate-900 rounded-sm -mr-0.5 relative`;
+      document.getElementById('stage-hero-rarm').className = `w-3 h-8 ${skin.head} border-2 border-slate-900 rounded-sm -ml-0.5 relative`;
+      document.getElementById('stage-hero-torso').className = `w-11 h-9 ${skin.torso} border-3 border-slate-900 rounded-sm flex items-center justify-center text-white text-xs font-black`;
+      document.getElementById('stage-hero-lleg').className = `w-5 h-7 ${skin.legs} border-2 border-slate-900 rounded-b-sm`;
+      document.getElementById('stage-hero-rleg').className = `w-5 h-7 ${skin.legs} border-2 border-slate-900 rounded-b-sm -ml-0.5`;
+
+      const headItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.head);
+      const weaponItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.weapon);
+      const shieldItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.shield);
+      const backItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.back);
+
+      document.getElementById('stage-hero-head-gear').textContent = headItem ? headItem.icon : '';
+      document.getElementById('stage-hero-weapon').textContent = weaponItem ? weaponItem.icon : '';
+      document.getElementById('stage-hero-shield').textContent = shieldItem ? shieldItem.icon : '';
+      document.getElementById('stage-hero-back').textContent = backItem ? backItem.icon : '';
+    }
+
+    function getCrystalKey(tileId) {
+      return `${gameState.activeContinent}_${tileId}`;
+    }
+
+    function renderStageCrystal(tileId) {
+      const key = getCrystalKey(tileId);
+      const hits = sessionCrystalProgress[key] || 0;
+      const badge = document.getElementById('stage-crystal-badge');
+      const box = document.getElementById('stage-crystal-box');
+      const icon = document.getElementById('stage-crystal-icon');
+      const hpRow = document.getElementById('stage-crystal-hp');
+
+      if (hits >= 3) {
+        badge.textContent = '✅ 已採集完畢';
+        badge.className = 'mb-1 bg-emerald-300 border-2 border-slate-900 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full';
+        box.className = 'w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-slate-200 border-3 border-slate-900 flex flex-col items-center justify-center opacity-80';
+        icon.textContent = '🪙';
+        hpRow.innerHTML = '<span class="text-[10px] font-black text-emerald-800">+20 金幣已領</span>';
+      } else {
+        const left = 3 - hits;
+        badge.textContent = `⛏️ 再敲 ${left} 下！`;
+        badge.className = 'mb-1 bg-amber-300 border-2 border-slate-900 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full shadow';
+        box.className = 'w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-cyan-300 roblox-studs border-3 border-slate-900 shadow-[0_6px_0_#0f172a] flex flex-col items-center justify-center transition-transform group-hover:scale-105';
+        icon.textContent = '💎';
+        hpRow.innerHTML = [0, 1, 2].map(i =>
+          `<span class="w-2.5 h-2.5 rounded-full ${i < left ? 'bg-amber-400' : 'bg-slate-400'} border border-slate-900"></span>`
+        ).join('');
+      }
+    }
+
+    function tapIslandCrystal() {
+      if (!isAdventureActive || activeExploreTileId === null) return;
+      initAudio();
+      const key = getCrystalKey(activeExploreTileId);
+      const hits = sessionCrystalProgress[key] || 0;
+
+      if (hits >= 3) {
+        playSound('click');
+        showToast('💎 這座島的水能量水晶礦已經採集完畢囉！');
+        return;
+      }
+
+      // 玩家跳躍揮擊動畫 + 水晶搖晃
+      heroStageCheer(true);
+      const box = document.getElementById('stage-crystal-box');
+      box.classList.remove('animate-hit');
+      void box.offsetWidth;
+      box.classList.add('animate-hit');
+
+      const nextHits = hits + 1;
+      sessionCrystalProgress[key] = nextHits;
+
+      if (nextHits >= 3) {
+        playSound('coin');
+        gameState.coins += 20;
+        saveGameState();
+        updateHeaderStats();
+        spawnStageFloatingText(box, '+20 🪙!');
+        document.getElementById('island-npc-speech').textContent = '「太厲害了！你成功敲開水能量水晶礦，獲得 +20 水能量金幣！」';
+      } else {
+        playSound('mine');
+        spawnStageFloatingText(box, `咚！(${nextHits}/3)`);
+      }
+
+      renderStageCrystal(activeExploreTileId);
+      if (activeExploreTileId !== null) {
+        const continent = getCurrentContinent();
+        const tile = continent.islands[activeExploreTileId];
+        const status = getCurrentTerritories()[activeExploreTileId];
+        renderIslandDecisionArea(tile, status, isTileAdjacentToOwned(activeExploreTileId));
+      }
+    }
+
+    function renderStageQuiz(tile) {
+      const key = getCrystalKey(tile.id);
+      const solved = Boolean(sessionQuizSolved[key]);
+      document.getElementById('island-quiz-question').textContent = tile.quizQ;
+
+      const optionsBox = document.getElementById('island-quiz-options');
+      optionsBox.innerHTML = tile.quizOptions.map((opt, idx) => {
+        if (solved) {
+          const isCorrect = idx === tile.quizCorrectIdx;
+          return `
+            <button disabled class="py-2 px-3 rounded-xl border-2 border-slate-900 font-black text-xs text-left ${isCorrect ? 'bg-emerald-300 text-slate-950' : 'bg-slate-200 text-slate-500 opacity-60'}">
+              ${isCorrect ? '✅ ' : '✖️ '}${opt}
+            </button>
+          `;
+        }
+        return `
+          <button onclick="answerIslandQuiz(${idx})" class="block-btn bg-white hover:bg-sky-100 text-slate-900 py-2 px-3 rounded-xl font-black text-xs text-left">
+            💡 ${opt}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function answerIslandQuiz(choiceIdx) {
+      if (!isAdventureActive || activeExploreTileId === null) return;
+      initAudio();
+      const continent = getCurrentContinent();
+      const tile = continent.islands[activeExploreTileId];
+      const key = getCrystalKey(tile.id);
+
+      if (sessionQuizSolved[key]) return;
+
+      if (choiceIdx === tile.quizCorrectIdx) {
+        playSound('coin');
+        sessionQuizSolved[key] = true;
+        gameState.coins += 20;
+        saveGameState();
+        updateHeaderStats();
+        heroStageCheer(true);
+        document.getElementById('island-npc-speech').textContent = `「答對啦！不愧是甲蟲小博士，送你 +20 水能量金幣！🎉」`;
+        renderStageQuiz(tile);
+        renderIslandDecisionArea(tile, getCurrentTerritories()[tile.id], isTileAdjacentToOwned(tile.id));
+        showToast('🎉 答對甲蟲與健康問答！獲得 +20 金幣！');
+      } else {
+        playSound('click');
+        document.getElementById('island-npc-speech').textContent = `「差一點點喔！再想一想，選另一個答案試試看吧！💪」`;
+      }
+    }
+
+    function heroStageCheer(silent = false) {
+      if (!silent) {
+        initAudio();
+        playSound('click');
+      }
+      const hero = document.getElementById('stage-hero-wrapper');
+      hero.classList.remove('animate-hero-jump');
+      void hero.offsetWidth;
+      hero.classList.add('animate-hero-jump');
+    }
+
+    function highFiveGuardian() {
+      initAudio();
+      playSound('coin');
+      heroStageCheer(true);
+      const npc = document.getElementById('stage-npc-wrapper');
+      spawnStageFloatingText(npc, '🙌 擊掌 +100 活力！');
+      const continent = getCurrentContinent();
+      const tile = continent.islands[activeExploreTileId];
+      if (tile) {
+        document.getElementById('island-npc-speech').textContent = `「耶！跟${tile.npcName}擊掌成功！記得多喝水保持滿滿水能量喔！💧」`;
+      }
+    }
+
+    function petIslandMascot() {
+      initAudio();
+      playSound('click');
+      const continent = getCurrentContinent();
+      const tile = continent.islands[activeExploreTileId];
+      if (!tile) return;
+      const stage = document.getElementById('island-stage-bg');
+      spawnStageFloatingText(stage, `❤️ ${tile.mascotIcon} 開心轉圈！`);
+      document.getElementById('island-npc-speech').textContent = `「${tile.mascotName}好喜歡你！牠說你每次導尿都有認真記錄超棒的！」`;
+    }
+
+    function spawnStageFloatingText(anchorEl, text) {
+      const stage = document.getElementById('island-stage-bg');
+      if (!stage || !anchorEl) return;
+      const rect = anchorEl.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+
+      const el = document.createElement('div');
+      el.className = 'floating-particle bg-amber-300 border-2 border-slate-900 text-slate-950 text-xs px-2.5 py-0.5 rounded-full shadow';
+      el.textContent = text;
+      el.style.left = `${Math.max(12, Math.min(stageRect.width - 130, rect.left - stageRect.left + rect.width / 2 - 45))}px`;
+      el.style.top = `${Math.max(20, rect.top - stageRect.top)}px`;
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 860);
+    }
+
+    function renderIslandDecisionArea(tile, status, adjacent) {
+      const box = document.getElementById('island-decision-area');
+      const key = getCrystalKey(tile.id);
+
+      if (status) {
+        const claimed = Boolean(sessionPatrolClaimed[key]);
+        box.innerHTML = `
+          <div class="bg-emerald-50 border-3 border-emerald-500 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-black text-emerald-950">
+                ${status === 'conquered' ? '🏰 已建立你的方塊甲蟲堡壘！' : '🤝 已與 ' + tile.tribe + ' 締結永久同盟！'}
+              </div>
+              <div class="text-xs font-bold text-emerald-800">每次冒險巡邏已擁有的領地，可領取 +15 水能量金幣紅利！</div>
+            </div>
+            <button onclick="claimPatrolBonus()" ${claimed ? 'disabled' : ''} class="block-btn ${claimed ? 'bg-slate-300 text-slate-600' : 'bg-emerald-500 text-white'} px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm">
+              ${claimed ? '✅ 本次巡邏紅利已領取' : '🪙 領取巡邏紅利 (+15)'}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!adjacent) {
+        box.innerHTML = `
+          <div class="bg-slate-100 border-3 border-slate-300 rounded-2xl p-3.5 text-center">
+            <div class="text-sm font-black text-slate-700 mb-0.5">🌫️ 航線尚未連接到此島嶼</div>
+            <p class="text-xs font-bold text-slate-500">請先佔領或結盟旁邊閃爍黃框的相鄰甲蟲領地，就能一路推進過來囉！</p>
+          </div>
+        `;
+        return;
+      }
+
+      const canConquer = gameState.coins >= tile.cost;
+      const canAlly = gameState.giftTokens > 0;
+
+      box.innerHTML = `
+        <div class="bg-sky-50 border-3 border-slate-900 rounded-2xl p-3.5">
+          <div class="text-xs font-black text-slate-800 mb-2.5 text-center">
+            選擇擴張方式（永久衣櫥裝扮 100% 保留不會消失）：
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="conquerSelectedTile()" ${canConquer ? '' : 'disabled'} class="block-btn bg-sky-500 text-white py-3 px-3 rounded-2xl font-black text-sm flex flex-col items-center justify-center">
+              <span>🚩 佔領此領地</span>
+              <span class="text-xs font-bold text-sky-100 mt-0.5">花費 ${tile.cost} 🪙 金幣（現有 ${gameState.coins}）</span>
+            </button>
+            <button onclick="allySelectedTile()" ${canAlly ? '' : 'disabled'} class="block-btn bg-amber-400 text-slate-950 py-3 px-3 rounded-2xl font-black text-sm flex flex-col items-center justify-center">
+              <span>🤝 友好結盟</span>
+              <span class="text-xs font-bold text-amber-950 mt-0.5">送出 1 個 🎁 結盟禮盒（現有 ${gameState.giftTokens}）</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function claimPatrolBonus() {
+      if (!isAdventureActive || activeExploreTileId === null) return;
+      initAudio();
+      const key = getCrystalKey(activeExploreTileId);
+      if (sessionPatrolClaimed[key]) return;
+
+      sessionPatrolClaimed[key] = true;
+      gameState.coins += 15;
+      playSound('coin');
+      saveGameState();
+      updateHeaderStats();
+
+      const continent = getCurrentContinent();
+      const tile = continent.islands[activeExploreTileId];
+      renderIslandDecisionArea(tile, getCurrentTerritories()[tile.id], true);
+      showToast('🪙 巡邏紅利領取成功！獲得 +15 水能量金幣！');
+    }
+
+    function conquerSelectedTile() {
+      if (!isAdventureActive || activeExploreTileId === null) return;
+      initAudio();
+      const continent = getCurrentContinent();
+      const tile = continent.islands[activeExploreTileId];
+      const territories = getCurrentTerritories();
+
+      if (!tile || territories[tile.id] || !isTileAdjacentToOwned(tile.id)) return;
+      if (gameState.coins < tile.cost) {
+        showToast('🪙 金幣還差一點點！敲敲水晶礦或下次導尿就能集滿囉！');
+        return;
+      }
+
+      gameState.coins -= tile.cost;
+      territories[tile.id] = 'conquered';
+      sessionActionsCount += 1;
+
+      playSound('conquer');
+      saveGameState();
+      renderAll();
+      openIslandModal(tile.id);
+      showToast(`🚩 成功佔領「${tile.name}」！建造了方塊堡壘！`);
+
+      checkContinentVictory();
+    }
+
+    function allySelectedTile() {
+      if (!isAdventureActive || activeExploreTileId === null) return;
+      initAudio();
+      const continent = getCurrentContinent();
+      const tile = continent.islands[activeExploreTileId];
+      const territories = getCurrentTerritories();
+
+      if (!tile || territories[tile.id] || !isTileAdjacentToOwned(tile.id)) return;
+      if (gameState.giftTokens <= 0) {
+        showToast('🎁 需要「結盟禮盒」才能結盟！導尿達 300ml 就會贈送禮盒喔！');
+        return;
+      }
+
+      gameState.giftTokens -= 1;
+      territories[tile.id] = 'allied';
+      sessionActionsCount += 1;
+
+      playSound('chest');
+      saveGameState();
+      renderAll();
+      openIslandModal(tile.id);
+      showToast(`🤝 與「${tile.tribe}」結盟成功！衣櫥寶物全部保留！`);
+
+      checkContinentVictory();
+    }
+
+    function checkContinentVictory() {
+      const currentIdx = gameState.activeContinent;
+      const territories = getCurrentTerritories();
+      const ownedCount = Object.keys(territories).length;
+
+      if (ownedCount < 12) return;
+
+      // 暫停倒數，讓孩子完整享受統一大陸慶祝
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isAdventureActive = false;
+      updateTimerUI();
+      closeIslandModal(true);
+
+      playSound('chest');
+      triggerConfetti();
+
+      const modal = document.getElementById('victory-modal');
+      const vIcon = document.getElementById('victory-icon');
+      const vBadge = document.getElementById('victory-badge');
+      const vTitle = document.getElementById('victory-title');
+      const vMsg = document.getElementById('victory-message');
+      const vBtn = document.getElementById('btn-victory-next');
+
+      if (currentIdx < CONTINENTS_DATA.length - 1) {
+        const nextContinent = CONTINENTS_DATA[currentIdx + 1];
+        if (!gameState.unlockedContinents.includes(currentIdx + 1)) {
+          gameState.unlockedContinents.push(currentIdx + 1);
+        }
+        saveGameState();
+
+        vIcon.textContent = nextContinent.icon;
+        vBadge.textContent = `🎉 ${CONTINENTS_DATA[currentIdx].shortName} 12/12 制霸！`;
+        vTitle.textContent = `解鎖「${nextContinent.name}」！`;
+        vMsg.innerHTML = `太強了！你成功統一了整座甲蟲大陸！所有<span class="text-amber-600 font-black">永久方塊寶物衣櫥、金幣與結盟禮盒</span>都會 100% 保留，準備好啟航前往下一座神秘大陸了嗎？`;
+        vBtn.textContent = `⛵ 立即啟航前往 ${nextContinent.shortName}！`;
+      } else {
+        gameState.masterStars += 1;
+        saveGameState();
+
+        vIcon.textContent = '🪐';
+        vBadge.textContent = `⭐ 全宇宙 36 座甲蟲領地大統一！`;
+        vTitle.textContent = `榮獲「甲蟲王者大師 x${gameState.masterStars}」！`;
+        vMsg.innerHTML = `你是全宇宙最厲害的水能量甲蟲王者！所有<span class="text-amber-600 font-black">永久方塊寶物衣櫥、金幣與大師星章</span>都會永久保存！`;
+        vBtn.textContent = '🏆 繼續巡迴三大甲蟲大陸！';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function handleVictoryNextStep() {
+      playSound('conquer');
+      const modal = document.getElementById('victory-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      if (gameState.activeContinent < CONTINENTS_DATA.length - 1) {
+        gameState.activeContinent += 1;
+        gameState.selectedTileId = 0;
+      }
+      saveGameState();
+      renderAll();
+    }
+
+    /* --------------------------------------------------------------------------
+       8. 永久換裝衣櫥 & 6 種方塊角色配色渲染
+       -------------------------------------------------------------------------- */
+    function setVaultCategory(cat) {
+      playSound('click');
+      vaultCategory = cat;
+      document.querySelectorAll('.vault-tab-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'vault-tab-btn bg-slate-900 text-white text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-900';
+        } else {
+          btn.className = 'vault-tab-btn bg-slate-100 text-slate-700 text-[11px] font-black py-1.5 rounded-xl border-2 border-slate-300';
+        }
+      });
+      renderInventory();
+    }
+
+    function toggleEquipItem(itemId) {
+      initAudio();
+      const item = TREASURE_CATALOG.find(t => t.id === itemId);
+      if (!item) return;
+
+      const count = gameState.treasureCounts[itemId] || 0;
+      if (count <= 0) {
+        playSound('click');
+        showToast(`🔒 尚未解鎖「${item.name}」！導尿達 300ml 開寶箱就能獲得喔！`);
+        return;
+      }
+
+      playSound('click');
+      if (gameState.equippedSlots[item.slot] === itemId) {
+        gameState.equippedSlots[item.slot] = null;
+      } else {
+        gameState.equippedSlots[item.slot] = itemId;
+      }
+
+      saveGameState();
+      renderAvatar();
+      renderInventory();
+      if (activeExploreTileId !== null) {
+        syncStageHeroAppearance();
+      }
+    }
+
+    function unequipAllGear() {
+      initAudio();
+      playSound('click');
+      gameState.equippedSlots = { head: null, weapon: null, shield: null, back: null };
+      saveGameState();
+      renderAvatar();
+      renderInventory();
+      if (activeExploreTileId !== null) {
+        syncStageHeroAppearance();
+      }
+    }
+
+    function selectAvatarSkin(skinId) {
+      initAudio();
+      playSound('click');
+      gameState.avatarSkin = skinId;
+      saveGameState();
+      renderAvatar();
+      if (activeExploreTileId !== null) {
+        syncStageHeroAppearance();
+      }
+    }
+
+    function renderAvatar() {
+      const skin = AVATAR_SKINS.find(s => s.id === gameState.avatarSkin) || AVATAR_SKINS[0];
+      document.getElementById('avatar-head-box').className = `w-14 h-12 ${skin.head} border-3 border-slate-900 rounded-xl relative flex flex-col items-center justify-center shadow-inner z-10`;
+      document.getElementById('avatar-left-arm').className = `w-4 h-11 ${skin.head} border-3 border-slate-900 rounded-md -mr-0.5 relative`;
+      document.getElementById('avatar-right-arm').className = `w-4 h-11 ${skin.head} border-3 border-slate-900 rounded-md -ml-0.5 relative`;
+      document.getElementById('avatar-torso-box').className = `w-14 h-12 ${skin.torso} border-3 border-slate-900 rounded-md flex items-center justify-center text-white font-black text-sm`;
+      document.getElementById('avatar-left-leg').className = `w-6.5 h-10 ${skin.legs} border-3 border-slate-900 rounded-b-md`;
+      document.getElementById('avatar-right-leg').className = `w-6.5 h-10 ${skin.legs} border-3 border-slate-900 rounded-b-md -ml-0.5`;
+
+      const headItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.head);
+      const weaponItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.weapon);
+      const shieldItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.shield);
+      const backItem = TREASURE_CATALOG.find(t => t.id === gameState.equippedSlots.back);
+
+      document.getElementById('avatar-head-item').textContent = headItem ? headItem.icon : '';
+      document.getElementById('avatar-weapon-item').textContent = weaponItem ? weaponItem.icon : '';
+      document.getElementById('avatar-shield-item').textContent = shieldItem ? shieldItem.icon : '';
+      document.getElementById('avatar-back-item').textContent = backItem ? backItem.icon : '';
+
+      const equippedNames = [headItem, weaponItem, shieldItem, backItem].filter(Boolean).map(i => i.name);
+      document.getElementById('equipped-item-name').textContent =
+        equippedNames.length > 0 ? equippedNames.join(' ＋ ') : `${skin.name}（未穿戴裝備）`;
+
+      const skinRow = document.getElementById('skin-selector-row');
+      skinRow.innerHTML = AVATAR_SKINS.map(s => {
+        const active = s.id === gameState.avatarSkin;
+        return `
+          <button
+            onclick="selectAvatarSkin('${s.id}')"
+            title="${s.name}"
+            class="w-6 h-6 rounded-lg ${s.swatch} border-2 ${active ? 'border-slate-900 ring-2 ring-amber-400 scale-110' : 'border-slate-700 opacity-80'} cursor-pointer transition-transform"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    function renderInventory() {
+      const unlockedTotal = TREASURE_CATALOG.filter(t => (gameState.treasureCounts[t.id] || 0) > 0).length;
+      document.getElementById('total-treasures-count').textContent = `${unlockedTotal} / ${TREASURE_CATALOG.length} 解鎖`;
+
+      const items = vaultCategory === 'all'
+        ? TREASURE_CATALOG
+        : TREASURE_CATALOG.filter(t => t.slot === vaultCategory);
+
+      const grid = document.getElementById('inventory-grid');
+      grid.innerHTML = items.map(item => {
+        const count = gameState.treasureCounts[item.id] || 0;
+        const unlocked = count > 0;
+        const equipped = gameState.equippedSlots[item.slot] === item.id;
+
+        if (!unlocked) {
+          return `
+            <div
+              onclick="toggleEquipItem('${item.id}')"
+              class="border-2 border-dashed border-slate-400 bg-slate-100 rounded-2xl p-2 flex flex-col items-center justify-center text-center opacity-65 cursor-pointer hover:opacity-85"
+            >
+              <div class="text-2xl grayscale opacity-45 mb-0.5">${item.icon}</div>
+              <div class="text-[11px] font-black text-slate-600 leading-tight">${item.name}</div>
+              <span class="mt-1 text-[9px] font-bold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">🔒 300ml寶箱</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div
+            onclick="toggleEquipItem('${item.id}')"
+            class="relative border-3 ${equipped ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-300' : 'border-slate-900 bg-white hover:bg-sky-50'} rounded-2xl p-2 flex flex-col items-center justify-center text-center cursor-pointer transition-transform hover:-translate-y-0.5"
+          >
+            ${count > 1 ? `<span class="absolute top-1 right-1 bg-slate-900 text-amber-300 font-num text-[9px] font-bold px-1.5 rounded-md">x${count}</span>` : ''}
+            <div class="text-2xl sm:text-3xl mb-0.5">${item.icon}</div>
+            <div class="text-[11px] font-black text-slate-900 leading-tight">${item.name}</div>
+            <span class="mt-1 text-[9px] font-black px-1.5 py-0.5 rounded ${equipped ? 'bg-amber-400 text-slate-950' : 'bg-emerald-100 text-emerald-900'}">
+              ${equipped ? '✅ 穿戴中' : '點擊換裝'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* --------------------------------------------------------------------------
+       9. 地圖網格、頂部數值與歷史紀錄列表渲染
+       -------------------------------------------------------------------------- */
+    function renderMap() {
+      const continent = getCurrentContinent();
+      const territories = getCurrentTerritories();
+
+      // 渲染三座大陸切換標籤
+      const selectorBar = document.getElementById('continent-selector-bar');
+      selectorBar.innerHTML = CONTINENTS_DATA.map((c, idx) => {
+        const unlocked = gameState.unlockedContinents.includes(idx);
+        const active = gameState.activeContinent === idx;
+        const ownedCount = Object.keys(gameState.continentProgress[idx] || {}).length;
+
+        if (!unlocked) {
+          return `
+            <button onclick="selectContinent(${idx})" class="border-2 border-dashed border-slate-400 bg-slate-100 text-slate-500 rounded-2xl p-2 text-center cursor-pointer">
+              <div class="text-xs font-black">🔒 ${c.shortName}</div>
+              <div class="text-[10px] font-bold">需統一前座大陸</div>
+            </button>
+          `;
+        }
+
+        return `
+          <button onclick="selectContinent(${idx})" class="block-btn ${active ? 'bg-amber-300 text-slate-950' : 'bg-slate-100 text-slate-800'} rounded-2xl p-2 text-center">
+            <div class="text-xs sm:text-sm font-black flex items-center justify-center gap-1">
+              <span>${c.icon}</span><span>${c.shortName}</span>
+            </div>
+            <div class="font-num text-[11px] font-bold ${active ? 'text-slate-900' : 'text-emerald-700'}">
+              ${ownedCount} / 12
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('current-continent-title').innerHTML = `<span>${continent.icon}</span> ${continent.name}`;
+      document.getElementById('current-continent-subtitle').textContent = continent.subtitle;
+      document.getElementById('map-viewport-bg').className = `relative rounded-2xl ${continent.mapBgClass} border-3 border-slate-900 p-3 sm:p-4`;
+
+      const ownedTotal = Object.keys(territories).length;
+      document.getElementById('map-progress-text').textContent = `${ownedTotal} / 12`;
+      document.getElementById('map-progress-bar').style.width = `${(ownedTotal / 12) * 100}%`;
+
+      const mapGrid = document.getElementById('map-grid');
+      mapGrid.innerHTML = continent.islands.map(tile => {
+        const status = territories[tile.id];
+        const adjacent = !status && isTileAdjacentToOwned(tile.id);
+        const selected = gameState.selectedTileId === tile.id;
+
+        let tileBgClass = `${tile.color} roblox-studs`;
+        let badgeHtml = '';
+        let interactiveClass = isAdventureActive ? 'voxel-tile-interactive cursor-pointer' : '';
+        let adjacentPulseClass = adjacent && isAdventureActive ? 'voxel-tile-adjacent' : '';
+        let selectedRingClass = selected ? 'ring-4 ring-white' : '';
+
+        if (status === 'conquered') {
+          badgeHtml = `<span class="absolute top-1.5 right-1.5 bg-sky-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md border border-slate-900">🚩 已佔領</span>`;
+        } else if (status === 'allied') {
+          badgeHtml = `<span class="absolute top-1.5 right-1.5 bg-amber-300 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-slate-900">🤝 已結盟</span>`;
+        } else if (adjacent) {
+          badgeHtml = `<span class="absolute top-1.5 right-1.5 bg-emerald-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-slate-900">⚡ 可擴張</span>`;
+        } else {
+          tileBgClass = 'bg-slate-300/85 opacity-80';
+          badgeHtml = `<span class="absolute top-1.5 right-1.5 bg-slate-700 text-slate-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">🌫️ 遠方</span>`;
+        }
+
+        const avatarMarker = tile.id === 0
+          ? `<span class="mt-1 inline-block bg-slate-900 text-amber-300 text-[9px] font-black px-1.5 py-0.5 rounded">🏠 大本營</span>`
+          : '';
+
+        return `
+          <div
+            onclick="selectTerritory(${tile.id})"
+            class="voxel-tile ${tileBgClass} ${interactiveClass} ${adjacentPulseClass} ${selectedRingClass} rounded-2xl p-2 sm:p-2.5 flex flex-col items-center justify-center text-center min-h-[104px] sm:min-h-[116px]"
+          >
+            ${badgeHtml}
+            <div class="mb-1 flex items-center justify-center">${getBeetleTerritorySvg(tile.artType)}</div>
+            <div class="text-xs sm:text-sm font-black leading-tight bg-white/95 text-slate-900 px-2 py-0.5 rounded-lg border border-slate-900/20">
+              ${tile.name}
+            </div>
+            ${avatarMarker}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('coin-display').textContent = gameState.coins;
+      document.getElementById('gift-token-display').textContent = gameState.giftTokens;
+      document.getElementById('world-level-badge').textContent = getCurrentContinent().shortName;
+
+      const starBadge = document.getElementById('master-star-badge');
+      if (gameState.masterStars > 0) {
+        starBadge.classList.remove('hidden');
+        starBadge.textContent = `⭐ 甲蟲王者大師 x${gameState.masterStars}`;
+      } else {
+        starBadge.classList.add('hidden');
+      }
+    }
+
+    function renderHistory() {
+      const hitCount = gameState.records.filter(r => r.reachedGoal).length;
+      document.getElementById('goal-hit-count').textContent = hitCount;
+
+      const list = document.getElementById('history-list');
+      if (gameState.records.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-6 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl">
+            <div class="text-2xl mb-1">💧</div>
+            <div class="text-xs font-black text-slate-600">還沒有導尿紀錄喔！</div>
+            <div class="text-[11px] font-bold text-slate-400">完成導尿後在上方輸入尿量吧！</div>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = gameState.records.map(rec => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-2xl border-2 ${rec.reachedGoal ? 'bg-amber-50 border-amber-400' : 'bg-sky-50 border-sky-200'}">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">${rec.reachedGoal ? '🌟' : '💧'}</span>
+            <div>
+              <div class="font-num font-bold text-sm text-slate-900">${rec.volume} ml</div>
+              <div class="text-[10px] font-bold text-slate-500">紀錄時間 ${rec.time}</div>
+            </div>
+          </div>
+          <span class="text-[11px] font-black px-2 py-0.5 rounded-lg ${rec.reachedGoal ? 'bg-amber-300 text-slate-950' : 'bg-sky-200 text-sky-900'}">
+            ${rec.reachedGoal ? '達標寶箱！' : '繼續加油'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      updateHeaderStats();
+      renderHistory();
+      renderMap();
+      renderAvatar();
+      renderInventory();
+    }
+
+    /* --------------------------------------------------------------------------
+       10. 特效、輕量提示氣泡與重置功能
+       -------------------------------------------------------------------------- */
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      banner.textContent = msg;
+      banner.classList.remove('opacity-0', 'translate-y-4');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-4');
+      }, 2800);
+    }
+
+    function triggerConfetti() {
+      const colors = ['#facc15', '#38bdf8', '#4ade80', '#f43f5e', '#a855f7'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece rounded-sm';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${1.6 + Math.random() * 1.2}s`;
+        piece.style.animationDelay = `${Math.random() * 0.25}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3000);
+      }
+    }
+
+    function openResetModal() {
+      playSound('click');
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      playSound('click');
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetAllData() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isAdventureActive = false;
+      hasAdventureTicket = false;
+      adventureTimeLeft = 60;
+      localStorage.removeItem(STORAGE_KEY);
+
+      gameState = {
+        coins: 120,
+        giftTokens: 1,
+        activeContinent: 0,
+        unlockedContinents: [0],
+        continentProgress: {
+          0: { 0: 'conquered' },
+          1: { 0: 'conquered' },
+          2: { 0: 'conquered' }
+        },
+        treasureCounts: { captain_hat: 1 },
+        equippedSlots: {
+          head: 'captain_hat',
+          weapon: null,
+          shield: null,
+          back: null
+        },
+        avatarSkin: 'classic',
+        selectedTileId: 0,
+        records: [],
+        masterStars: 0,
+        soundEnabled: true
+      };
+
+      saveGameState();
+      closeResetModal();
+      updateTimerUI();
+      renderAll();
+      showToast('🔄 所有紀錄與地圖已重新開始！');
+    }
+
+    // 支援按 Enter 送出尿量紀錄
+    document.getElementById('urine-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        submitCatheterRecord();
+      }
+    });
+
+    // 啟動初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      loadGameState();
+      document.getElementById('btn-sound-toggle').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      updateTimerUI();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
